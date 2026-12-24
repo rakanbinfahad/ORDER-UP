@@ -161,7 +161,7 @@ document.querySelectorAll("[data-zone]").forEach(function(button) {
     };
 });
 
-function createMission() {
+function createMission() {      return Array.from({ length: 3 }, function() {          return {             name: "Choose any restaurant",             code: "",             completed: false         };     }); }
 
     return Object.keys(zones).map(function(zone) {
 
