@@ -209,21 +209,41 @@ function verifyCode(input) {
 
     const code = input.trim().toUpperCase();
 
-    const stop = mission.find(function(item) {
-        return item.code === code;
+    let restaurant = null;
+
+    Object.keys(zones).forEach(function(zone) {
+
+        zones[zone].forEach(function(name, index) {
+
+            if (getCode(zone, index) === code) {
+
+                restaurant = {
+                    name: name,
+                    code: code,
+                    completed: true
+                };
+            }
+        });
     });
 
-    if (!stop) {
-        alert("This restaurant is not in your mission");
+    if (!restaurant) {
+        alert("Invalid restaurant QR Code!");
         return;
     }
 
-    if (stop.completed) {
+    if (mission.some(item => item.code === code && item.completed)) {
         alert("Already collected!");
         return;
     }
 
-    stop.completed = true;
+    const index = mission.findIndex(item => !item.completed);
+
+    if (index === -1) {
+        alert("Your order is already complete!");
+        return;
+    }
+
+    mission[index] = restaurant;
 
     saveMission();
     renderMission();
