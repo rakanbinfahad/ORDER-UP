@@ -1,342 +1,527 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ORDER UP!</title>
-    <link rel="stylesheet" href="style.css?v=7">
-</head>
-<body>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#193c35">
 
-<header>
-    <h1>ORDER UP!</h1>
-    <h2>YDA Food Festival 6</h2>
-    <p>Diner Edition</p>
-</header>
+<title>ORDER UP! | YDA Food Festival 6</title>
 
-<section>
-    <h2>Festival Map</h2>
-    <div id="festivalMap"></div>
-    <div id="selectedRestaurant">Select a restaurant</div>
-</section>
-
-<section>
-    <h2>Your Delivery Mission</h2>
-    <div id="missionBox"></div>
-</section>
-
-<section>
-    <h2>Food Zones</h2>
-    <button data-zone="food">🍔 Food Zone</button>
-    <button data-zone="drinks">🥤 Drinks Zone</button>
-    <button data-zone="dessert">🍩 Dessert Zone</button>
-    <div id="restaurantList"></div>
-</section>
-
-<script>
-
-const zones = {
-    food: [
-        "Blacknight", "Funky", "Johnny Rockets",
-        "Calictus", "Dank", "California Burger",
-        "Pick", "Dot Wings", "Flod", "Sold Out",
-        "Nora Burger", "Plenty Salad", "Los Tacos",
-        "Shake It Burger", "Westwood", "Flork",
-        "Melt Lab", "Chapizza", "Auntie Anne's",
-        "Dave's Hot Chicken"
-    ],
-
-    drinks: [
-        "Quokka", "Feels", "Iota",
-        "Goya Coffee & Health Bar", "خطوة جمل",
-        "Carbonate", "Toby's Estate",
-        "Ralph's Coffee", "Peet's",
-        "Chalzo", "ماتشا", "Nac"
-    ],
-
-    dessert: [
-        "Uptown Donuts", "Mat Cookies"
-    ]
-};
-
-const prefixes = {
-    food: "F",
-    drinks: "D",
-    dessert: "S"
-};
-
-const festivalMap = document.getElementById("festivalMap");
-const selectedRestaurant = document.getElementById("selectedRestaurant");
-const missionBox = document.getElementById("missionBox");
-const restaurantList = document.getElementById("restaurantList");
-
-function getCode(zone, index) {
-    return prefixes[zone] +
-        String(index + 1).padStart(2, "0");
-}
-
-function showQR(name, code) {
-
-    selectedRestaurant.innerHTML = "";
-
-    const title = document.createElement("h3");
-    title.textContent = name;
-
-    const qr = document.createElement("img");
-
-    qr.src = "https://rakanbinfahad.github.io/ORDER-UP/" 
-        + code + ".png";
-
-    qr.style.width = "220px";
-    qr.style.maxWidth = "100%";
-    qr.style.display = "block";
-    qr.style.margin = "15px auto";
-    qr.alt = "QR Code " + code;
-
-    selectedRestaurant.appendChild(title);
-    selectedRestaurant.appendChild(qr);
-}
-
-function createZone(zone, title) {
-
-    const section = document.createElement("div");
-    section.className = "map-zone " + zone;
-
-    const heading = document.createElement("h3");
-    heading.textContent = title;
-    section.appendChild(heading);
-
-    const booths = document.createElement("div");
-    booths.className = "booths";
-
-    zones[zone].forEach(function(name, index) {
-
-        const booth = document.createElement("button");
-
-        booth.className = "booth";
-        booth.textContent = name;
-
-        booth.onclick = function() {
-            showQR(name, getCode(zone, index));
-        };
-
-        booths.appendChild(booth);
-    });
-
-    section.appendChild(booths);
-
-    return section;
-}
-
-festivalMap.appendChild(createZone("food", "Food Zone"));
-
-const walkway = document.createElement("div");
-walkway.className = "walkway";
-walkway.textContent = "ENTRANCE —— Main Walkway —— FINISH";
-
-festivalMap.appendChild(walkway);
-
-const bottomZones = document.createElement("div");
-bottomZones.className = "bottom-zones";
-
-bottomZones.appendChild(createZone("drinks", "Drinks Zone"));
-bottomZones.appendChild(createZone("dessert", "Dessert Zone"));
-
-festivalMap.appendChild(bottomZones);
-
-document.querySelectorAll("[data-zone]").forEach(function(button) {
-
-    button.onclick = function() {
-
-        const zone = button.dataset.zone;
-        restaurantList.innerHTML = "";
-
-        zones[zone].forEach(function(name) {
-
-            const item = document.createElement("p");
-            item.textContent = name;
-            restaurantList.appendChild(item);
-        });
-    };
-});
-
-function createMission() {
-
-    return Object.keys(zones).map(function(zone) {
-
-        const index = Math.floor(
-            Math.random() * zones[zone].length
-        );
-
-        return {
-            name: zones[zone][index],
-            code: getCode(zone, index),
-            completed: false
-        };
-    });
-}
-
-let mission = createMission();
-
-try {
-
-    const saved = JSON.parse(
-        localStorage.getItem("orderUpMission")
-    );
-
-    if (Array.isArray(saved) && saved.length === 3) {
-        mission = saved;
-    }
-
-} catch (error) {}
-
-function saveMission() {
-
-    try {
-
-        localStorage.setItem(
-            "orderUpMission",
-            JSON.stringify(mission)
-        );
-
-    } catch (error) {}
-}
-
-function verifyCode(input) {
-
-    if (!input) return;
-
-    const code = input.trim().toUpperCase();
-
-    const stop = mission.find(function(item) {
-        return item.code === code;
-    });
-
-    if (!stop) {
-        alert("This restaurant is not in your mission");
-        return;
-    }
-
-    if (stop.completed) {
-        alert("Already collected!");
-        return;
-    }
-
-    stop.completed = true;
-
-    saveMission();
-    renderMission();
-}
-
-function renderMission() {
-
-    const completed = mission.filter(function(stop) {
-        return stop.completed;
-    }).length;
-
-    const percentage = Math.round(completed / 3 * 100);
-
-    missionBox.innerHTML = `
-        <h3>${completed} / 3 Stops Completed</h3>
-        <progress value="${completed}" max="3"></progress>
-        <h3>${percentage}%</h3>
-    `;
-
-    mission.forEach(function(stop) {
-
-        const card = document.createElement("div");
-        card.className = "mission-card";
-
-        card.innerHTML = `
-            <h3>${stop.name}</h3>
-            <p>Booth ${stop.code}</p>
-            <p>${stop.completed ? "✓ Collected" : "Pending"}</p>
-        `;
-
-        missionBox.appendChild(card);
-    });
-
-    const button = document.createElement("button");
-    button.textContent = "Enter Station Code";
-
-    button.onclick = function() {
-        verifyCode(prompt("Enter station code"));
-    };
-
-    missionBox.appendChild(button);
-
-    const reward = document.createElement("div");
-    reward.className = "reward";
-
-    reward.innerHTML = completed === 3
-        ? "<h2>🎉 ORDER COMPLETE!</h2><h3>YDA</h3><p>Demo Reward</p>"
-        : "<h2>🔒 Reward Locked</h2>";
-
-    missionBox.appendChild(reward);
-
-    const reset = document.createElement("button");
-    reset.textContent = "New Mission";
-
-    reset.onclick = function() {
-        mission = createMission();
-        saveMission();
-        renderMission();
-    };
-
-    missionBox.appendChild(reset);
-}
-
-saveMission();
-renderMission();
-
-const url = new URL(window.location.href);
-const station = url.searchParams.get("station");
-
-if (station) {
-
-    url.searchParams.delete("station");
-
-    try {
-        window.history.replaceState({}, "", url.href);
-    } catch (error) {}
-
-    verifyCode(station);
-}
-
-</script>
+<link rel="icon" href="./app-icon.png">
+<link rel="apple-touch-icon" href="./app-icon.png">
 
 <style>
 
-body {
-    padding-bottom: 100px;
+:root {
+    --green: #193c35;
+    --teal: #267768;
+    --red: #c93630;
+    --gold: #ffd48c;
+    --cream: #fff9e9;
+    --paper: #fffdf7;
+    --muted: #64716b;
+    --line: #e0d6c2;
 }
 
-body > section[hidden] {
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 16px 12px 110px;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f5ecd9;
+    color: var(--green);
+}
+
+[hidden] {
     display: none !important;
 }
+
+button {
+    font: inherit;
+    font-weight: bold;
+    border: none;
+    cursor: pointer;
+    border-radius: 12px;
+    color: inherit;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.app {
+    max-width: 860px;
+    margin: auto;
+}
+
+.order-home {
+    background: var(--green);
+    color: white;
+    border-radius: 22px;
+    border-top: 5px solid var(--red);
+    padding: 28px 20px 22px;
+    text-align: center;
+    overflow: hidden;
+}
+
+.order-home::before {
+    content: "";
+    display: block;
+    height: 12px;
+    margin: -10px -20px 20px;
+    background: conic-gradient(
+        #c93630 25%,
+        #fff9e9 0 50%,
+        #c93630 0 75%,
+        #fff9e9 0
+    ) 0 0 / 24px 24px;
+}
+
+.order-home h1 {
+    color: var(--gold);
+    font-size: clamp(38px, 8vw, 64px);
+    font-weight: 900;
+    font-style: italic;
+    margin: 10px 0;
+}
+
+.order-home h2 {
+    font-size: 18px;
+}
+
+.order-start {
+    background: var(--gold);
+    color: var(--green);
+    padding: 16px;
+    width: 100%;
+    max-width: 330px;
+    margin: 15px auto;
+}
+
+.hero-mission {
+    background: #ffffff12;
+    border: 1px solid #ffffff25;
+    padding: 15px;
+    border-radius: 14px;
+}
+
+.hero-mission-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+}
+
+.hero-bar {
+    height: 10px;
+    border-radius: 20px;
+    background: #ffffff25;
+    overflow: hidden;
+    margin: 12px 0;
+}
+
+#heroFill {
+    height: 100%;
+    width: 0;
+    background: var(--gold);
+    transition: width .3s;
+    border-radius: 20px;
+}
+
+.page {
+    background: var(--paper);
+    margin-top: 16px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 18px;
+}
+
+.page h2 {
+    margin: 0 0 14px;
+    font-size: 23px;
+}
+
+.muted, .mission-intro {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.primary, .secondary, .manual-code {
+    padding: 13px 20px;
+    min-height: 45px;
+}
+
+.primary {
+    background: var(--green);
+    color: white;
+}
+
+.secondary {
+    background: #fff4e9;
+    color: var(--red);
+    border: 1px solid #e8c6bb;
+}
+
+.manual-code {
+    background: #e6ede3;
+    color: var(--green);
+    flex: 1;
+}
+
+.scan-btn {
+    width: 100%;
+    font-size: 17px;
+    margin-bottom: 14px;
+}
+
+.feedback {
+    padding: 12px;
+    background: #e1eee4;
+    color: #185939;
+    border-radius: 10px;
+    font-size: 14px;
+}
+
+.feedback.error {
+    background: #fce7e2;
+    color: #8d2924;
+}
+
+.mission-progress {
+    background: #f7f1e3;
+    padding: 16px;
+    border-radius: 14px;
+}
+
+.mission-progress-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.mission-progress-row h3 {
+    font-size: 16px;
+    margin: 0;
+}
+
+progress {
+    width: 100%;
+    height: 12px;
+    border: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 12px;
+    accent-color: var(--teal);
+}
+
+progress::-webkit-progress-bar {
+    background: #ddd7c7;
+}
+
+progress::-webkit-progress-value {
+    background: var(--teal);
+}
+
+progress::-moz-progress-bar {
+    background: var(--teal);
+}
+
+.mission-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: white;
+    border: 1px dashed #d3c8b0;
+    border-radius: 13px;
+    padding: 14px;
+    margin: 10px 0;
+}
+
+.mission-card.collected {
+    background: #eef5e8;
+    border: 1px solid #adcdb1;
+}
+
+.stop-icon {
+    flex: 0 0 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    background: #f2eddf;
+    border-radius: 50%;
+    font-weight: bold;
+}
+
+.collected .stop-icon {
+    background: var(--teal);
+    color: white;
+}
+
+.stop-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.mission-card h3 {
+    font-size: 15px;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.mission-card p {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 5px 0 0;
+}
+
+.stop-status {
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.mission-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 15px;
+}
+
+.reward {
+    text-align: center;
+    background: #f1ead8;
+    padding: 22px 14px;
+    border-radius: 14px;
+    margin-top: 15px;
+}
+
+.reward-ticket {
+    background: #fff4d7;
+    border: 3px dashed var(--red);
+}
+
+.reward-ticket h2 {
+    color: var(--red);
+}
+
+.ticket-code {
+    margin: 15px auto;
+    padding: 15px;
+    border: 2px dashed var(--green);
+    border-radius: 12px;
+    font-size: 36px;
+    letter-spacing: 8px;
+    font-weight: 900;
+    max-width: 260px;
+}
+
+/* MAP */
+
+.route-status {
+    background: var(--green);
+    color: white;
+    padding: 12px;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 14px;
+}
+
+.map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    font-size: 12px;
+}
+
+.map-legend i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+.legend-food {
+    background: var(--red);
+}
+
+.legend-drinks {
+    background: var(--teal);
+}
+
+.legend-dessert {
+    background: #996010;
+}
+
+.legend-done {
+    background: #29b765;
+}
+
+#festivalMap {
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: #e9dec6;
+    border-radius: 12px;
+    padding: 10px;
+    -webkit-overflow-scrolling: touch;
+}
+
+#courtyardPlan {
+    position: relative;
+    width: 1240px;
+    height: 500px;
+    overflow: hidden;
+    border-radius: 12px;
+}
+
+#courtyardPlan canvas {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.site-booth {
+    position: absolute;
+    z-index: 2;
+    width: 100px;
+    height: 58px;
+    padding: 4px;
+    border: 2px solid white;
+    border-radius: 6px;
+    color: white;
+    box-shadow: 0 3px 0 #00000030;
+    font-size: 11px;
+    line-height: 1.15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+}
+
+.site-booth.food {
+    background: var(--red);
+}
+
+.site-booth.drinks {
+    background: var(--teal);
+}
+
+.site-booth.dessert {
+    background: #996010;
+}
+
+.booth-code {
+    font-size: 9px;
+}
+
+.booth-logo {
+    width: 45px;
+    height: 20px;
+    object-fit: contain;
+    background: white;
+    border-radius: 4px;
+}
+
+.site-booth.route-collected {
+    border: 3px solid #55e48c;
+    box-shadow: 0 0 10px #29b765;
+}
+
+.site-booth.route-collected::after {
+    content: "✓";
+    position: absolute;
+    top: -5px;
+    right: -4px;
+    background: #29b765;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    color: white;
+}
+
+.restaurant-detail {
+    margin-top: 12px;
+    padding: 16px;
+    background: #f1ead8;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.restaurant-detail img {
+    display: block;
+    width: 200px;
+    max-width: 100%;
+    margin: 12px auto;
+}
+
+/* RESTAURANTS */
+
+.zone-tabs {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.zone-tabs button {
+    flex: 1;
+    padding: 12px 10px;
+    font-size: 14px;
+    background: #eee8d8;
+}
+
+.zone-tabs button.active {
+    background: var(--green);
+    color: white;
+}
+
+.restaurant-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 14px;
+    margin: 8px 0;
+    background: #f8f3e9;
+    text-align: left;
+}
+
+.row-code {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+/* NAVIGATION */
 
 .bottom-nav {
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
-    background: #fffdf7;
+    z-index: 1000;
+    background: #fffaf0;
+    border-top: 1px solid var(--line);
     display: flex;
     justify-content: space-around;
-    padding: 8px 5px;
-    padding-bottom: calc(8px + env(safe-area-inset-bottom));
-    border-top: 1px solid #ddd4c0;
-    box-shadow: 0 -4px 15px #00000010;
-    z-index: 1000;
+    gap: 6px;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 20px #00000015;
 }
 
 .bottom-nav button {
-    flex: 1;
     background: transparent;
-    color: #64716b;
-    border-radius: 12px;
-    padding: 8px;
+    color: var(--muted);
+    flex: 1;
+    max-width: 260px;
+    padding: 9px;
     font-size: 13px;
 }
 
@@ -347,469 +532,1383 @@ body > section[hidden] {
 }
 
 .bottom-nav button.active {
-    background: #e1eee4;
-    color: #193c35;
+    background: var(--green);
+    color: white;
 }
 
-</style>
+/* QR CAMERA */
 
-<script>
-
-const appPages = document.querySelectorAll("body > section");
-
-const navigation = document.createElement("nav");
-navigation.className = "bottom-nav";
-
-const tabs = [
-    {title: "Map", icon: "🗺️", page: 0},
-    {title: "Mission", icon: "🛵", page: 1},
-    {title: "Restaurants", icon: "🍔", page: 2}
-];
-
-function openPage(index, scroll = true) {
-
-    appPages.forEach(function(page, i) {
-        page.hidden = i !== index;
-    });
-
-    navigation.querySelectorAll("button")
-        .forEach(function(button, i) {
-            button.classList.toggle("active", i === index);
-        });
-
-    if (scroll) {
-        window.scrollTo(0, 0);
-    }
+#scannerDialog {
+    width: min(92%, 420px);
+    max-height: 90vh;
+    overflow: auto;
+    border: 0;
+    border-radius: 20px;
+    padding: 20px;
+    background: #fff4df;
+    color: var(--green);
+    text-align: center;
 }
 
-tabs.forEach(function(tab) {
-
-    const button = document.createElement("button");
-
-    button.innerHTML = `
-        <span>${tab.icon}</span>
-        ${tab.title}
-    `;
-
-    button.onclick = function() {
-        openPage(tab.page);
-    };
-
-    navigation.appendChild(button);
-});
-
-document.body.appendChild(navigation);
-
-openPage(1, false);
-
-</script>
-
-<style>
-
-#festivalMap {
-    overflow-x: auto;
-    background: #e9dec6;
-    padding: 10px;
+#scannerDialog::backdrop {
+    background: #000000ad;
 }
 
-#courtyardPlan {
-    position: relative;
-    width: 1240px;
-    height: 500px;
+#qrReader {
+    width: 100%;
+    min-height: 140px;
+    background: var(--green);
     border-radius: 12px;
     overflow: hidden;
 }
 
-#courtyardPlan canvas {
-    position: absolute;
-    top: 0;
-    left: 0;
+#qrReader video {
+    max-width: 100%;
 }
 
-#courtyardPlan .site-booth {
-    position: absolute;
-    width: 100px;
-    height: 58px;
-    margin: 0;
-    padding: 4px;
-    border: 2px solid white;
-    border-radius: 5px;
-    font-size: 12px;
-    box-shadow: 0 3px 0 #00000030;
-    z-index: 2;
+#closeScanner {
+    background: var(--red);
+    color: white;
+    padding: 12px 25px;
 }
 
-#courtyardPlan .site-booth.food {
-    background: #c93630;
+.order-confetti {
+    position: fixed;
+    top: -20px;
+    width: 10px;
+    height: 14px;
+    z-index: 9999;
+    pointer-events: none;
+    animation: fall 2.5s linear forwards;
 }
 
-#courtyardPlan .site-booth.drinks {
-    background: #267768;
+@keyframes fall {
+    to {
+        transform: translateY(110vh) rotate(720deg);
+    }
 }
 
-#courtyardPlan .site-booth.dessert {
-    background: #996010;
+@media (max-width: 380px) {
+    .page {
+        padding: 14px;
+    }
+
+    .mission-card {
+        gap: 8px;
+        padding: 11px;
+    }
+
+    .stop-status {
+        font-size: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .001ms !important;
+        transition-duration: .001ms !important;
+    }
+
+    .order-confetti {
+        display: none;
+    }
 }
 
 </style>
-
-<script>
-
-const mapContainer = document.getElementById("festivalMap");
-
-const foodBooths = Array.from(
-    mapContainer.querySelectorAll(".food .booth")
-);
-
-const drinkBooths = Array.from(
-    mapContainer.querySelectorAll(".drinks .booth")
-);
-
-const dessertBooths = Array.from(
-    mapContainer.querySelectorAll(".dessert .booth")
-);
-
-const plan = document.createElement("div");
-plan.id = "courtyardPlan";
-
-const canvas = document.createElement("canvas");
-canvas.width = 1240;
-canvas.height = 500;
-
-plan.appendChild(canvas);
-
-const ctx = canvas.getContext("2d");
-
-// Courtyard ground
-
-ctx.fillStyle = "#eadcc2";
-ctx.fillRect(0, 0, 1240, 500);
-
-// Upper shaded walkway
-
-ctx.fillStyle = "#b8aa8d";
-ctx.fillRect(15, 15, 1210, 65);
-
-for (let x = 20; x < 1210; x += 55) {
-
-    ctx.fillStyle = "#fff9e9";
-
-    ctx.beginPath();
-    ctx.moveTo(x, 20);
-    ctx.lineTo(x + 52, 20);
-    ctx.lineTo(x + 26, 75);
-    ctx.closePath();
-    ctx.fill();
-}
-
-// Main pedestrian walkway
-
-ctx.fillStyle = "#fff7e8";
-ctx.fillRect(15, 230, 1210, 85);
-
-ctx.strokeStyle = "#d94235";
-ctx.lineWidth = 5;
-ctx.setLineDash([12, 10]);
-
-ctx.beginPath();
-ctx.moveTo(50, 272);
-ctx.lineTo(1190, 272);
-ctx.stroke();
-
-ctx.setLineDash([]);
-
-ctx.fillStyle = "#193c35";
-ctx.font = "bold 16px Arial";
-
-ctx.fillText("ENTRANCE", 25, 250);
-ctx.fillText("MAIN WALKWAY", 545, 250);
-ctx.fillText("FINISH", 1150, 250);
-
-// Landscaped areas
-
-function drawTree(x, y) {
-
-    ctx.fillStyle = "#69875c";
-
-    ctx.beginPath();
-    ctx.arc(x, y, 17, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#9fb58a";
-
-    ctx.beginPath();
-    ctx.arc(x - 5, y - 5, 10, 0, Math.PI * 2);
-    ctx.fill();
-}
-
-for (let x = 40; x < 1200; x += 90) {
-    drawTree(x, 478);
-}
-
-// Booth positions
-
-function placeBooth(button, zone, x, y, code) {
-
-    button.classList.add("site-booth", zone);
-    button.style.left = x + "px";
-    button.style.top = y + "px";
-
-    button.textContent = code + " · " + button.textContent;
-
-    plan.appendChild(button);
-}
-
-foodBooths.forEach(function(button, index) {
-
-    placeBooth(
-        button,
-        "food",
-        80 + (index % 10) * 110,
-        90 + Math.floor(index / 10) * 70,
-        "F" + String(index + 1).padStart(2, "0")
-    );
-});
-
-drinkBooths.forEach(function(button, index) {
-
-    placeBooth(
-        button,
-        "drinks",
-        80 + (index % 6) * 110,
-        325 + Math.floor(index / 6) * 70,
-        "D" + String(index + 1).padStart(2, "0")
-    );
-});
-
-dessertBooths.forEach(function(button, index) {
-
-    placeBooth(
-        button,
-        "dessert",
-        950 + index * 110,
-        370,
-        "S" + String(index + 1).padStart(2, "0")
-    );
-});
-
-mapContainer.replaceChildren(plan);
-
-</script>
-
-</body>
-</html>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#193c35">
-
-    <title>ORDER UP! | YDA Food Festival 6</title>
-
-    <link rel="icon" type="image/png" href="./app-icon.png">
-    <link rel="apple-touch-icon" href="./app-icon.png">
-
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="ORDER UP!">
-
-    <link rel="stylesheet" href="./style.css?v=20261225-1">
-    <script defer src="./script.js?v=20261225-1"></script>
 </head>
 
 <body>
 
-    <main class="app">
+<main class="app">
 
-        <header class="order-home">
+<header class="order-home">
 
-            <h1>ORDER UP!</h1>
-            <h2>YDA Food Festival 6</h2>
-            <p>Diner Edition</p>
+    <h1>ORDER UP!</h1>
+    <h2>YDA Food Festival 6</h2>
+    <p>Diner Edition</p>
 
-            <button class="order-start" id="startOrder" type="button">
-                START YOUR ORDER →
-            </button>
+    <button class="order-start" id="startOrder">
+        START YOUR ORDER →
+    </button>
 
-            <div class="hero-mission">
+    <div class="hero-mission">
 
-                <div class="hero-mission-row">
-                    <strong>🛵 YOUR DELIVERY</strong>
-                    <strong id="heroPercent">0%</strong>
-                </div>
+        <div class="hero-mission-row">
+            <strong>🛵 YOUR DELIVERY</strong>
+            <strong id="heroPercent">0%</strong>
+        </div>
 
-                <div class="hero-bar" role="progressbar"
-                     aria-label="Order progress"
-                     aria-valuemin="0"
-                     aria-valuemax="3"
-                     aria-valuenow="0">
+        <div class="hero-bar">
+            <div id="heroFill"></div>
+        </div>
 
-                    <div id="heroFill"></div>
+        <div class="hero-mission-row">
+            <span id="heroStops">0 / 3 Stops</span>
+            <span id="heroNext">Choose any restaurant</span>
+        </div>
 
-                </div>
+    </div>
 
-                <div class="hero-mission-row">
-                    <span id="heroStops">0 / 3 Stops</span>
-                    <span id="heroNext">Choose any restaurant</span>
-                </div>
+</header>
 
-            </div>
+<section id="mapPage" class="page" hidden>
 
-        </header>
+    <h2>Festival Map</h2>
 
-        <!-- FESTIVAL MAP -->
+    <p id="routeStatus" class="route-status">
+        Choose any restaurant · 0/3 completed
+    </p>
 
-        <section id="mapPage" class="page" hidden>
+    <div class="map-legend">
+        <span><i class="legend-food"></i> Food</span>
+        <span><i class="legend-drinks"></i> Drinks</span>
+        <span><i class="legend-dessert"></i> Dessert</span>
+        <span><i class="legend-done"></i> Collected</span>
+    </div>
 
-            <h2>Festival Map</h2>
+    <p class="muted">
+        Swipe sideways to explore the map.
+        Tap a booth for details.
+    </p>
 
-            <p id="routeStatus" class="route-status">
-                Choose any restaurant · 0/3 completed
-            </p>
+    <div id="festivalMap"></div>
 
-            <div class="map-legend">
-                <span><i class="legend-food"></i> Food</span>
-                <span><i class="legend-drinks"></i> Drinks</span>
-                <span><i class="legend-dessert"></i> Dessert</span>
-                <span><i class="legend-done"></i> Collected</span>
-            </div>
+    <div id="selectedRestaurant" class="restaurant-detail">
+        Select a restaurant
+    </div>
 
-            <p class="muted map-hint">
-                Swipe sideways to explore the map.
-                Tap a booth for details.
-            </p>
+</section>
 
-            <div id="festivalMap" tabindex="0"
-                 aria-label="Scrollable festival map">
-            </div>
+<section id="missionPage" class="page">
 
-            <div id="selectedRestaurant"
-                 class="restaurant-detail"
-                 aria-live="polite">
+    <h2>Your Delivery Mission</h2>
 
-                Select a restaurant
+    <p class="mission-intro">
+        Visit any 3 different restaurants, cafés or dessert shops.
+    </p>
 
-            </div>
+    <button id="scanQRButton" class="primary scan-btn">
+        ▣ Scan QR Code
+    </button>
 
-        </section>
+    <p id="scanFeedback" class="feedback" role="status" hidden></p>
 
-        <!-- DELIVERY MISSION -->
+    <div id="missionBox"></div>
 
-        <section id="missionPage" class="page">
+</section>
 
-            <h2>Your Delivery Mission</h2>
+<section id="restaurantsPage" class="page" hidden>
 
-            <p class="mission-intro">
-                Visit any 3 different restaurants, cafés or dessert shops.
-            </p>
+    <h2>Food Zones</h2>
 
-            <button type="button"
-                    id="scanQRButton"
-                    class="primary scan-btn">
+    <div class="zone-tabs">
 
-                ▣ Scan QR Code
-
-            </button>
-
-            <p id="scanFeedback"
-               class="feedback"
-               role="status"
-               aria-live="polite"
-               hidden>
-            </p>
-
-            <div id="missionBox"></div>
-
-        </section>
-
-        <!-- RESTAURANTS -->
-
-        <section id="restaurantsPage" class="page" hidden>
-
-            <h2>Food Zones</h2>
-
-            <div class="zone-tabs"
-                 aria-label="Filter restaurants">
-
-                <button type="button"
-                        data-zone="food"
-                        class="active">
-
-                    🍔 Food
-
-                </button>
-
-                <button type="button" data-zone="drinks">
-                    🥤 Drinks
-                </button>
-
-                <button type="button" data-zone="dessert">
-                    🍩 Dessert
-                </button>
-
-            </div>
-
-            <div id="restaurantList"></div>
-
-        </section>
-
-        <noscript>
-            <p>Please enable JavaScript to play ORDER UP!</p>
-        </noscript>
-
-    </main>
-
-    <!-- BOTTOM NAVIGATION -->
-
-    <nav class="bottom-nav" aria-label="Main navigation">
-
-        <button type="button" data-page="mapPage">
-            <span aria-hidden="true">🗺️</span>
-            Map
+        <button data-zone="food" class="active">
+            🍔 Food
         </button>
 
-        <button type="button"
-                data-page="missionPage"
-                class="active"
-                aria-current="page">
-
-            <span aria-hidden="true">🛵</span>
-            Mission
-
+        <button data-zone="drinks">
+            🥤 Drinks
         </button>
 
-        <button type="button" data-page="restaurantsPage">
-            <span aria-hidden="true">🍔</span>
-            Restaurants
+        <button data-zone="dessert">
+            🍩 Dessert
         </button>
 
-    </nav>
+    </div>
 
-    <!-- QR CAMERA SCANNER -->
+    <div id="restaurantList"></div>
 
-    <dialog id="scannerDialog" aria-labelledby="scannerTitle">
+</section>
 
-        <h2 id="scannerTitle">Scan Station QR</h2>
+</main>
 
-        <div id="qrReader"></div>
+<nav class="bottom-nav">
 
-        <p id="scanMessage"
-           role="status"
-           aria-live="polite">
+    <button data-page="mapPage">
+        <span>🗺️</span>
+        Map
+    </button>
 
-            Align the QR code inside the frame.
+    <button data-page="missionPage" class="active">
+        <span>🛵</span>
+        Mission
+    </button>
 
-        </p>
+    <button data-page="restaurantsPage">
+        <span>🍔</span>
+        Restaurants
+    </button>
 
-        <button type="button"
-                id="closeScanner"
-                class="secondary">
+</nav>
 
-            Cancel
+<dialog id="scannerDialog">
 
-        </button>
+    <h2>Scan Station QR</h2>
 
-    </dialog>
+    <div id="qrReader"></div>
+
+    <p id="scanMessage">
+        Align the QR code inside the frame.
+    </p>
+
+    <button id="closeScanner">
+        Cancel
+    </button>
+
+</dialog>
+
+<script>
+
+"use strict";
+
+(() => {
+
+const zones = {
+
+    food: [
+        "Blacknight",
+        "Funky",
+        "Johnny Rockets",
+        "Calictus",
+        "Dank",
+        "California Burger",
+        "Pick",
+        "Dot Wings",
+        "Flod",
+        "Sold Out",
+        "Nora Burger",
+        "Plenty Salad",
+        "Los Tacos",
+        "Shake It Burger",
+        "Westwood",
+        "Flork",
+        "Melt Lab",
+        "Chapizza",
+        "Auntie Anne's",
+        "Dave's Hot Chicken"
+    ],
+
+    drinks: [
+        "Quokka",
+        "Feels",
+        "Iota",
+        "Goya Coffee & Health Bar",
+        "خطوة جمل",
+        "Carbonate",
+        "Toby's Estate",
+        "Ralph's Coffee",
+        "Peet's",
+        "Chalzo",
+        "ماتشا",
+        "Nac"
+    ],
+
+    dessert: [
+        "Uptown Donuts",
+        "Mat Cookies"
+    ]
+
+};
+
+const TARGET = 3;
+
+const STORAGE_KEY = "orderUpFreeChoice20261225";
+
+const PREFIX = {
+    food: "F",
+    drinks: "D",
+    dessert: "S"
+};
+
+const LABEL = {
+    food: "Food",
+    drinks: "Drinks",
+    dessert: "Dessert"
+};
+
+const restaurants = Object.entries(zones).flatMap(
+    ([zone, names]) =>
+        names.map((name, index) => ({
+            name,
+            zone,
+            index,
+            code: PREFIX[zone] +
+                String(index + 1).padStart(2, "0")
+        }))
+);
+
+const byCode = new Map(
+    restaurants.map(r => [r.code, r])
+);
+
+const $ = id => document.getElementById(id);
+
+const boothButtons = new Map();
+
+let selectedZone = "food";
+let selectedCode = "";
+let collected = [];
+
+let scannerPromise = null;
+let scanSession = null;
+
+try {
+
+    const saved = JSON.parse(
+        localStorage.getItem(STORAGE_KEY) || "[]"
+    );
+
+    if (Array.isArray(saved)) {
+
+        collected = [...new Set(
+            saved.filter(code => byCode.has(code))
+        )].slice(0, TARGET);
+
+    }
+
+} catch (_) {}
+
+function saveProgress() {
+
+    try {
+
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(collected)
+        );
+
+    } catch (_) {}
+
+}
+
+function element(tag, className, content) {
+
+    const el = document.createElement(tag);
+
+    if (className) el.className = className;
+
+    if (content !== undefined) {
+        el.textContent = content;
+    }
+
+    return el;
+
+}
+
+/* NAVIGATION */
+
+function openPage(page) {
+
+    document.querySelectorAll(".page").forEach(el => {
+
+        el.hidden = el.id !== page;
+
+    });
+
+    document.querySelectorAll(".bottom-nav button").forEach(btn => {
+
+        btn.classList.toggle(
+            "active",
+            btn.dataset.page === page
+        );
+
+    });
+
+}
+
+document.querySelectorAll(".bottom-nav button").forEach(btn => {
+
+    btn.addEventListener("click", () => {
+
+        openPage(btn.dataset.page);
+
+        window.scrollTo(0, 0);
+
+    });
+
+});
+
+$("startOrder").addEventListener("click", () => {
+
+    openPage(
+        collected.length === TARGET
+            ? "missionPage"
+            : "mapPage"
+    );
+
+    document.querySelector(".page:not([hidden])")
+        .scrollIntoView({ behavior: "smooth" });
+
+});
+
+/* CHECK STATION CODES */
+
+function normalizePath(path) {
+
+    return path
+        .replace(/\/index\.html$/i, "/")
+        .replace(/\/+$/, "") || "/";
+
+}
+
+function extractCode(input) {
+
+    if (!input) return null;
+
+    let code = String(input).trim();
+
+    try {
+
+        const url = new URL(code);
+
+        const official =
+            url.origin === "https://rakanbinfahad.github.io" &&
+            normalizePath(url.pathname) === "/ORDER-UP";
+
+        const current =
+            url.origin === location.origin &&
+            normalizePath(url.pathname) ===
+            normalizePath(location.pathname);
+
+        if (!official && !current) return null;
+
+        code = url.searchParams.get("station") || "";
+
+    } catch (_) {}
+
+    code = code.trim().toUpperCase();
+
+    return byCode.has(code) ? code : null;
+
+}
+
+function feedback(message, error = false) {
+
+    const box = $("scanFeedback");
+
+    box.textContent = message;
+
+    box.hidden = !message;
+
+    box.classList.toggle("error", error);
+
+}
+
+function verifyCode(input) {
+
+    if (!input) return;
+
+    openPage("missionPage");
+
+    const code = extractCode(input);
+
+    if (!code) {
+
+        feedback("Invalid station QR code.", true);
+
+        return;
+
+    }
+
+    if (collected.includes(code)) {
+
+        feedback(
+            byCode.get(code).name + " already collected.",
+            true
+        );
+
+        return;
+
+    }
+
+    if (collected.length >= TARGET) {
+
+        feedback("Your order is already complete!", true);
+
+        return;
+
+    }
+
+    collected.push(code);
+
+    saveProgress();
+
+    render();
+
+    if (collected.length === TARGET) {
+
+        feedback("Congratulations! Your reward is unlocked.");
+
+        celebrate();
+
+    } else {
+
+        feedback(
+            byCode.get(code).name + " — Pickup completed!"
+        );
+
+    }
+
+}
+
+/* FESTIVAL MAP */
+
+function buildMap() {
+
+    const plan = element("div");
+
+    plan.id = "courtyardPlan";
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = 1240;
+    canvas.height = 500;
+
+    plan.append(canvas);
+
+    const ctx = canvas.getContext("2d");
+
+    if (ctx) {
+
+        ctx.fillStyle = "#eadcc2";
+        ctx.fillRect(0, 0, 1240, 500);
+
+        ctx.fillStyle = "#b8aa8d";
+        ctx.fillRect(15, 15, 1210, 65);
+
+        for (let x = 20; x < 1210; x += 55) {
+
+            ctx.fillStyle = "#fff9e9";
+
+            ctx.beginPath();
+            ctx.moveTo(x, 20);
+            ctx.lineTo(x + 52, 20);
+            ctx.lineTo(x + 26, 75);
+            ctx.closePath();
+            ctx.fill();
+
+        }
+
+        ctx.fillStyle = "#fff7e8";
+        ctx.fillRect(15, 230, 1210, 85);
+
+        ctx.strokeStyle = "#d94235";
+        ctx.lineWidth = 5;
+        ctx.setLineDash([12, 10]);
+
+        ctx.beginPath();
+        ctx.moveTo(50, 272);
+        ctx.lineTo(1190, 272);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#193c35";
+        ctx.font = "bold 16px Arial";
+
+        ctx.fillText("ENTRANCE", 25, 250);
+        ctx.fillText("MAIN WALKWAY", 545, 250);
+        ctx.fillText("FINISH", 1150, 250);
+
+        for (let x = 40; x < 1200; x += 90) {
+
+            ctx.fillStyle = "#69875c";
+
+            ctx.beginPath();
+            ctx.arc(x, 478, 17, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#9fb58a";
+
+            ctx.beginPath();
+            ctx.arc(x - 5, 473, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+        }
+
+    }
+
+    restaurants.forEach(r => {
+
+        let x, y;
+
+        if (r.zone === "food") {
+
+            x = 80 + (r.index % 10) * 110;
+            y = 90 + Math.floor(r.index / 10) * 70;
+
+        } else if (r.zone === "drinks") {
+
+            x = 80 + (r.index % 6) * 110;
+            y = 325 + Math.floor(r.index / 6) * 70;
+
+        } else {
+
+            x = 950 + r.index * 110;
+            y = 370;
+
+        }
+
+        const btn = element(
+            "button",
+            "site-booth " + r.zone
+        );
+
+        btn.style.left = x + "px";
+        btn.style.top = y + "px";
+
+        const logo = element("img", "booth-logo");
+
+        logo.alt = "";
+
+        const extensions =
+            ["F12", "F20", "S01"].includes(r.code)
+                ? ["jpg", "png", "jpeg", "webp"]
+                : ["png", "jpg", "jpeg", "webp"];
+
+        let attempt = 0;
+
+        logo.onerror = () => {
+
+            attempt++;
+
+            if (attempt < extensions.length) {
+
+                logo.src =
+                    "./logo-" + r.code + "." + extensions[attempt];
+
+            } else {
+
+                logo.remove();
+
+            }
+
+        };
+
+        btn.append(
+            logo,
+            element("span", "", r.name),
+            element("span", "booth-code", r.code)
+        );
+
+        logo.src =
+            "./logo-" + r.code + "." + extensions[0];
+
+        btn.addEventListener("click", () => {
+
+            showRestaurant(r.code);
+
+        });
+
+        boothButtons.set(r.code, btn);
+
+        plan.append(btn);
+
+    });
+
+    $("festivalMap").replaceChildren(plan);
+
+}
+
+/* RESTAURANT DETAILS */
+
+function showRestaurant(code) {
+
+    const restaurant = byCode.get(code);
+
+    if (!restaurant) return;
+
+    selectedCode = code;
+
+    const panel = $("selectedRestaurant");
+
+    panel.replaceChildren(
+
+        element("h3", "", restaurant.name),
+
+        element(
+            "p",
+            "",
+            LABEL[restaurant.zone] + " · Booth " + code
+        ),
+
+        element(
+            "p",
+            "",
+            collected.includes(code)
+                ? "✓ Collected"
+                : "Visit this booth to collect your pickup."
+        )
+
+    );
+
+    const img = element("img");
+
+    img.alt = "QR Code " + code;
+
+    const paths = [
+        "./" + code + ".png",
+        "./QR/" + code + ".png",
+        "./qr/" + code + ".png"
+    ];
+
+    let attempt = 0;
+
+    img.onerror = () => {
+
+        if (selectedCode !== code || !img.isConnected) return;
+
+        attempt++;
+
+        if (attempt < paths.length) {
+
+            img.src = paths[attempt];
+
+        } else {
+
+            img.remove();
+
+            panel.append(
+                element("p", "muted", "Use the printed station QR.")
+            );
+
+        }
+
+    };
+
+    panel.append(img);
+
+    img.src = paths[0];
+
+}
+
+/* RESTAURANT LIST */
+
+function renderList() {
+
+    const list = $("restaurantList");
+
+    list.replaceChildren();
+
+    document.querySelectorAll("[data-zone]").forEach(btn => {
+
+        btn.classList.toggle(
+            "active",
+            btn.dataset.zone === selectedZone
+        );
+
+    });
+
+    restaurants
+        .filter(r => r.zone === selectedZone)
+        .forEach(r => {
+
+            const row = element("button", "restaurant-row");
+
+            row.append(
+
+                element("span", "", r.name),
+
+                element(
+                    "span",
+                    "row-code",
+                    r.code + (
+                        collected.includes(r.code) ? " ✓" : " →"
+                    )
+                )
+
+            );
+
+            row.addEventListener("click", () => {
+
+                openPage("mapPage");
+
+                showRestaurant(r.code);
+
+                const booth = boothButtons.get(r.code);
+
+                if (booth) {
+
+                    $("festivalMap").scrollLeft =
+                        Math.max(0, booth.offsetLeft - 30);
+
+                }
+
+                $("selectedRestaurant")
+                    .scrollIntoView({ block: "nearest" });
+
+            });
+
+            list.append(row);
+
+        });
+
+}
+
+document.querySelectorAll("[data-zone]").forEach(btn => {
+
+    btn.addEventListener("click", () => {
+
+        selectedZone = btn.dataset.zone;
+
+        renderList();
+
+    });
+
+});
+
+/* MISSION */
+
+function render() {
+
+    const count = collected.length;
+
+    const percent = Math.round(count / TARGET * 100);
+
+    $("heroPercent").textContent = percent + "%";
+
+    $("heroFill").style.width = percent + "%";
+
+    $("heroStops").textContent = count + " / 3 Stops";
+
+    $("heroNext").textContent =
+        count === TARGET
+            ? "ORDER COMPLETE!"
+            : "Choose any restaurant";
+
+    $("startOrder").textContent =
+        count === TARGET
+            ? "VIEW YOUR REWARD →"
+            : count > 0
+                ? "CONTINUE YOUR ORDER →"
+                : "START YOUR ORDER →";
+
+    $("routeStatus").textContent =
+        count === TARGET
+            ? "🎉 ORDER COMPLETE!"
+            : "Choose any restaurant · " + count + "/3 completed";
+
+    boothButtons.forEach((btn, code) => {
+
+        btn.classList.toggle(
+            "route-collected",
+            collected.includes(code)
+        );
+
+    });
+
+    if (selectedCode) {
+
+        const status = $("selectedRestaurant")
+            .querySelectorAll("p")[1];
+
+        if (status) {
+
+            status.textContent = collected.includes(selectedCode)
+                ? "✓ Collected"
+                : "Visit this booth to collect your pickup.";
+
+        }
+
+    }
+
+    const box = $("missionBox");
+
+    box.replaceChildren();
+
+    const progressCard =
+        element("div", "mission-progress");
+
+    const progressRow =
+        element("div", "mission-progress-row");
+
+    progressRow.append(
+
+        element("h3", "", count + " / 3 Stops Completed"),
+
+        element("strong", "", percent + "%")
+
+    );
+
+    const progress = document.createElement("progress");
+
+    progress.max = TARGET;
+    progress.value = count;
+
+    progressCard.append(progressRow, progress);
+
+    box.append(progressCard);
+
+    for (let i = 0; i < TARGET; i++) {
+
+        const r = byCode.get(collected[i]);
+
+        const card = element(
+            "div",
+            "mission-card" + (r ? " collected" : "")
+        );
+
+        const content = element("div", "stop-content");
+
+        content.append(
+
+            element(
+                "h3",
+                "",
+                r ? r.name : "Choose any restaurant"
+            ),
+
+            element(
+                "p",
+                "",
+                r
+                    ? LABEL[r.zone] + " · Booth " + r.code
+                    : "Scan any participating booth"
+            )
+
+        );
+
+        card.append(
+
+            element(
+                "div",
+                "stop-icon",
+                r ? "✓" : String(i + 1)
+            ),
+
+            content,
+
+            element(
+                "span",
+                "stop-status",
+                r ? "Collected" : "Pending"
+            )
+
+        );
+
+        box.append(card);
+
+    }
+
+    const actions = element("div", "mission-actions");
+
+    const manual = element(
+        "button",
+        "manual-code",
+        "Enter Station Code"
+    );
+
+    manual.disabled = count === TARGET;
+
+    manual.addEventListener("click", () => {
+
+        verifyCode(
+            prompt("Enter station code (e.g. F05)")
+        );
+
+    });
+
+    const reset = element(
+        "button",
+        "secondary",
+        "New Mission"
+    );
+
+    reset.addEventListener("click", () => {
+
+        if (
+            collected.length &&
+            !confirm("Start a new mission and reset progress?")
+        ) return;
+
+        collected = [];
+
+        saveProgress();
+
+        feedback("");
+
+        render();
+
+    });
+
+    actions.append(manual, reset);
+
+    box.append(actions);
+
+    /* REWARD */
+
+    const reward = element(
+        "div",
+        "reward" + (count === TARGET ? " reward-ticket" : "")
+    );
+
+    if (count === TARGET) {
+
+        const copy = element(
+            "button",
+            "primary",
+            "COPY CODE"
+        );
+
+        copy.addEventListener("click", async () => {
+
+            try {
+
+                await navigator.clipboard.writeText("YDA");
+
+                copy.textContent = "✓ COPIED!";
+
+            } catch (_) {
+
+                copy.textContent = "Code: YDA";
+
+            }
+
+        });
+
+        reward.append(
+
+            element("p", "", "YDA FOOD FESTIVAL 6"),
+
+            element("h2", "", "🎉 ORDER COMPLETE!"),
+
+            element("p", "", "3 / 3 Stops Completed"),
+
+            element("p", "", "YOUR REWARD CODE"),
+
+            element("div", "ticket-code", "YDA"),
+
+            copy,
+
+            element("p", "", "Demo Reward · Diner Edition")
+
+        );
+
+    } else {
+
+        reward.append(
+
+            element("h2", "", "🔒 Reward Locked"),
+
+            element(
+                "p",
+                "",
+                "Collect " + (TARGET - count) + " more pickup" +
+                (TARGET - count === 1 ? "." : "s.")
+            )
+
+        );
+
+    }
+
+    box.append(reward);
+
+    $("scanQRButton").disabled =
+        count === TARGET || Boolean(scanSession);
+
+    renderList();
+
+}
+
+/* CELEBRATION */
+
+function celebrate() {
+
+    if (
+        matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) return;
+
+    const colors = [
+        "#c93630",
+        "#193c35",
+        "#ffd48c",
+        "#267768"
+    ];
+
+    for (let i = 0; i < 40; i++) {
+
+        const piece = element("div", "order-confetti");
+
+        piece.style.left = Math.random() * 100 + "vw";
+
+        piece.style.background =
+            colors[i % colors.length];
+
+        piece.style.animationDelay = Math.random() + "s";
+
+        document.body.append(piece);
+
+        setTimeout(() => piece.remove(), 4000);
+
+    }
+
+}
+
+/* QR CAMERA LIBRARY */
+
+function loadScanner() {
+
+    if (typeof window.Html5Qrcode === "function") {
+        return Promise.resolve();
+    }
+
+    if (!scannerPromise) {
+
+        scannerPromise = new Promise((resolve, reject) => {
+
+            const script = document.createElement("script");
+
+            script.src =
+                "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js";
+
+            script.async = true;
+
+            const timer = setTimeout(() => {
+
+                script.remove();
+
+                reject(new Error("Scanner timed out"));
+
+            }, 12000);
+
+            script.onload = () => {
+
+                clearTimeout(timer);
+
+                if (typeof window.Html5Qrcode === "function") {
+
+                    resolve();
+
+                } else {
+
+                    reject(new Error("Scanner unavailable"));
+
+                }
+
+            };
+
+            script.onerror = () => {
+
+                clearTimeout(timer);
+
+                script.remove();
+
+                reject(new Error("Scanner failed"));
+
+            };
+
+            document.head.append(script);
+
+        }).catch(error => {
+
+            scannerPromise = null;
+
+            throw error;
+
+        });
+
+    }
+
+    return scannerPromise;
+
+}
+
+async function closeScanner(session, code = null) {
+
+    if (!session || session.closing) return;
+
+    session.closing = true;
+
+    const dialog = $("scannerDialog");
+
+    if (dialog.open) dialog.close();
+
+    try {
+
+        if (session.starting) await session.starting;
+
+    } catch (_) {}
+
+    try {
+
+        if (session.scanner && session.scanner.isScanning) {
+
+            await session.scanner.stop();
+
+        }
+
+    } catch (_) {}
+
+    try {
+
+        if (session.scanner) session.scanner.clear();
+
+    } catch (_) {}
+
+    if (scanSession === session) {
+
+        scanSession = null;
+
+        $("qrReader").replaceChildren();
+
+        $("scanQRButton").disabled =
+            collected.length === TARGET;
+
+    }
+
+    if (code) verifyCode(code);
+
+}
+
+async function startScanner() {
+
+    if (scanSession || collected.length >= TARGET) return;
+
+    const session = {
+        scanner: null,
+        starting: null,
+        closing: false
+    };
+
+    scanSession = session;
+
+    feedback("");
+
+    $("scanQRButton").disabled = true;
+
+    $("scanMessage").textContent =
+        "Loading camera scanner...";
+
+    $("scannerDialog").showModal();
+
+    try {
+
+        await loadScanner();
+
+        if (session.closing || scanSession !== session) return;
+
+        session.scanner = new Html5Qrcode("qrReader");
+
+        $("scanMessage").textContent =
+            "Allow camera access.";
+
+        session.starting = session.scanner.start(
+
+            { facingMode: "environment" },
+
+            {
+
+                fps: 10,
+
+                qrbox: (width, height) => {
+
+                    const size = Math.floor(
+                        Math.min(width, height) * .7
+                    );
+
+                    return {
+                        width: size,
+                        height: size
+                    };
+
+                }
+
+            },
+
+            decoded => {
+
+                if (session.closing || scanSession !== session) return;
+
+                const code = extractCode(decoded);
+
+                if (!code) {
+
+                    $("scanMessage").textContent =
+                        "Invalid QR code. Try another.";
+
+                    return;
+
+                }
+
+                void closeScanner(session, code);
+
+            },
+
+            () => {}
+
+        );
+
+        await session.starting;
+
+        if (!session.closing) {
+
+            $("scanMessage").textContent =
+                "Align the QR code inside the frame.";
+
+        }
+
+    } catch (_) {
+
+        if (!session.closing) {
+
+            $("scanMessage").textContent =
+                "Camera unavailable. Use Enter Station Code instead.";
+
+        }
+
+    }
+
+}
+
+$("scanQRButton").addEventListener(
+    "click",
+    startScanner
+);
+
+$("closeScanner").addEventListener("click", () => {
+
+    void closeScanner(scanSession);
+
+});
+
+$("scannerDialog").addEventListener("cancel", event => {
+
+    event.preventDefault();
+
+    void closeScanner(scanSession);
+
+});
+
+/* START WEBSITE */
+
+buildMap();
+
+render();
+
+openPage("missionPage");
+
+const url = new URL(location.href);
+
+if (url.searchParams.has("station")) {
+
+    const code = url.searchParams.get("station");
+
+    url.searchParams.delete("station");
+
+    try {
+
+        history.replaceState(null, "", url.href);
+
+    } catch (_) {}
+
+    verifyCode(code);
+
+}
+
+})();
+
+</script>
 
 </body>
 </html>
