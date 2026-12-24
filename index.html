@@ -161,7 +161,7 @@ document.querySelectorAll("[data-zone]").forEach(function(button) {
     };
 });
 
-function createMission() {      return Array.from({ length: 3 }, function() {          return {             name: "Choose any restaurant",             code: "",             completed: false         };     }); }
+function createMission() {
 
     return Object.keys(zones).map(function(zone) {
 
@@ -182,7 +182,7 @@ let mission = createMission();
 try {
 
     const saved = JSON.parse(
-        localStorage.getItem("localStorage.getItem("orderUpFreeMissionV2")")
+        localStorage.getItem("orderUpMission")
     );
 
     if (Array.isArray(saved) && saved.length === 3) {
@@ -195,10 +195,10 @@ function saveMission() {
 
     try {
 
-      localStorage.setItem(
-    "orderUpFreeMissionV2",
-    JSON.stringify(mission)
-);
+        localStorage.setItem(
+            "orderUpMission",
+            JSON.stringify(mission)
+        );
 
     } catch (error) {}
 }
@@ -209,41 +209,21 @@ function verifyCode(input) {
 
     const code = input.trim().toUpperCase();
 
-    let restaurant = null;
-
-    Object.keys(zones).forEach(function(zone) {
-
-        zones[zone].forEach(function(name, index) {
-
-            if (getCode(zone, index) === code) {
-
-                restaurant = {
-                    name: name,
-                    code: code,
-                    completed: true
-                };
-            }
-        });
+    const stop = mission.find(function(item) {
+        return item.code === code;
     });
 
-    if (!restaurant) {
-        alert("Invalid restaurant QR Code!");
+    if (!stop) {
+        alert("This restaurant is not in your mission");
         return;
     }
 
-    if (mission.some(item => item.code === code && item.completed)) {
+    if (stop.completed) {
         alert("Already collected!");
         return;
     }
 
-    const index = mission.findIndex(item => !item.completed);
-
-    if (index === -1) {
-        alert("Your order is already complete!");
-        return;
-    }
-
-    mission[index] = restaurant;
+    stop.completed = true;
 
     saveMission();
     renderMission();
@@ -615,761 +595,221 @@ dessertBooths.forEach(function(button, index) {
 mapContainer.replaceChildren(plan);
 
 </script>
-<style>
-.site-booth.has-logo {
-    display: flex !important;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-}
 
-.booth-logo {
-    width: 75%;
-    max-width: 45px;
-    height: 40%;
-    max-height: 38px;
-    object-fit: contain;
-    border-radius: 5px;
-    background: white;
-    pointer-events: none;
-}
-</style>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#193c35">
 
-<script>
-function addRestaurantLogos() {
-    const logos = {
-        F03: "logo-F03.png",
-        F04: "logo-F04.png",
-        F05: "logo-F05.png",
-        F07: "logo-F07.png",
-        F09: "logo-F09.png",
-        F10: "logo-F10.png",
-        F12: "logo-F12.jpg",
-        F14: "logo-F14.png",
-        F19: "logo-F19.png",
-        F20: "logo-F20.jpg",
-        D01: "logo-D01.png",
-        D02: "logo-D02.png",
-        D05: "logo-D05.png",
-        D07: "logo-D07.png",
-        D08: "logo-D08.png",
-        D09: "logo-D09.png",
-        D12: "logo-D12.png",
-        S01: "logo-S01.jpg"
-    };
+    <title>ORDER UP! | YDA Food Festival 6</title>
 
-    document.querySelectorAll(".site-booth").forEach(booth => {
-        const match = booth.textContent.match(/\b[FDS]\d{2}\b/);
+    <link rel="icon" type="image/png" href="./app-icon.png">
+    <link rel="apple-touch-icon" href="./app-icon.png">
 
-        if (!match || !logos[match[0]]) return;
-        if (booth.querySelector(".booth-logo")) return;
-        if (booth.dataset.logoFailed) return;
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="ORDER UP!">
 
-        const img = document.createElement("img");
-        img.src = "./" + logos[match[0]];
-        img.className = "booth-logo";
-        img.alt = "";
+    <link rel="stylesheet" href="./style.css?v=20261225-1">
+    <script defer src="./script.js?v=20261225-1"></script>
+</head>
 
-        img.onerror = () => {
-            booth.dataset.logoFailed = "true";
-            img.remove();
-            booth.classList.remove("has-logo");
-        };
+<body>
 
-        booth.classList.add("has-logo");
-        booth.prepend(img);
-    });
-}
+    <main class="app">
 
-const logoObserver = new MutationObserver(addRestaurantLogos);
-logoObserver.observe(document.body, {
-    childList: true,
-    subtree: true
-});
+        <header class="order-home">
 
-addRestaurantLogos();
-</script>
-    <style>
-#deliveryRoute {
-    pointer-events: none;
-    z-index: 1;
-}
+            <h1>ORDER UP!</h1>
+            <h2>YDA Food Festival 6</h2>
+            <p>Diner Edition</p>
 
-#courtyardPlan .route-stop {
-    border: 3px solid #ffcf40 !important;
-    box-shadow: 0 0 10px #ffcf40;
-}
+            <button class="order-start" id="startOrder" type="button">
+                START YOUR ORDER →
+            </button>
 
-#courtyardPlan .route-stop::after {
-    content: attr(data-route-step);
-    position: absolute;
-    top: -8px;
-    right: -6px;
-    background: #ffcf40;
-    color: #193c35;
-    border-radius: 50%;
-    width: 23px;
-    height: 23px;
-    display: grid;
-    place-items: center;
-    font-weight: bold;
-}
+            <div class="hero-mission">
 
-#courtyardPlan .route-collected {
-    border-color: #29b765 !important;
-    box-shadow: 0 0 10px #29b765;
-}
+                <div class="hero-mission-row">
+                    <strong>🛵 YOUR DELIVERY</strong>
+                    <strong id="heroPercent">0%</strong>
+                </div>
 
-#courtyardPlan .route-collected::after {
-    content: "✓";
-    background: #29b765;
-    color: white;
-}
+                <div class="hero-bar" role="progressbar"
+                     aria-label="Order progress"
+                     aria-valuemin="0"
+                     aria-valuemax="3"
+                     aria-valuenow="0">
 
-#routeStatus {
-    background: #193c35;
-    color: white;
-    padding: 12px;
-    border-radius: 10px;
-    text-align: center;
-    margin-bottom: 12px;
-}
-</style>
+                    <div id="heroFill"></div>
 
-<script>
-(function () {
-    const routeMap = document.getElementById("courtyardPlan");
-    const missionPanel = document.getElementById("missionBox");
+                </div>
 
-    if (!routeMap || !missionPanel) return;
+                <div class="hero-mission-row">
+                    <span id="heroStops">0 / 3 Stops</span>
+                    <span id="heroNext">Choose any restaurant</span>
+                </div>
 
-    const route = document.createElement("canvas");
-    route.id = "deliveryRoute";
-    route.width = 1240;
-    route.height = 500;
-    route.setAttribute("aria-hidden", "true");
-    routeMap.appendChild(route);
+            </div>
 
-    const pen = route.getContext("2d");
+        </header>
 
-    const status = document.createElement("div");
-    status.id = "routeStatus";
-    routeMap.parentElement.before(status);
+        <!-- FESTIVAL MAP -->
 
-    function updateDeliveryRoute() {
-        pen.clearRect(0, 0, 1240, 500);
+        <section id="mapPage" class="page" hidden>
 
-        const booths = Array.from(
-            routeMap.querySelectorAll(".site-booth")
-        );
+            <h2>Festival Map</h2>
 
-        booths.forEach(b => {
-            b.classList.remove("route-stop", "route-collected");
-            b.removeAttribute("data-route-step");
-        });
+            <p id="routeStatus" class="route-status">
+                Choose any restaurant · 0/3 completed
+            </p>
 
-        const cards = Array.from(
-            missionPanel.querySelectorAll(".mission-card")
-        );
+            <div class="map-legend">
+                <span><i class="legend-food"></i> Food</span>
+                <span><i class="legend-drinks"></i> Drinks</span>
+                <span><i class="legend-dessert"></i> Dessert</span>
+                <span><i class="legend-done"></i> Collected</span>
+            </div>
 
-        let pending = [];
-        let completed = 0;
+            <p class="muted map-hint">
+                Swipe sideways to explore the map.
+                Tap a booth for details.
+            </p>
 
-        cards.forEach((card, index) => {
-            const code = card.textContent.match(/\b[FDS]\d{2}\b/);
-            if (!code) return;
+            <div id="festivalMap" tabindex="0"
+                 aria-label="Scrollable festival map">
+            </div>
 
-            const booth = booths.find(b =>
-                b.textContent.trim().startsWith(code[0])
-            );
+            <div id="selectedRestaurant"
+                 class="restaurant-detail"
+                 aria-live="polite">
 
-            if (!booth) return;
+                Select a restaurant
 
-            booth.classList.add("route-stop");
-            booth.dataset.routeStep = index + 1;
+            </div>
 
-            if (card.textContent.includes("Collected")) {
-                booth.classList.add("route-collected");
-                completed++;
-            } else {
-                pending.push({
-                    booth: booth,
-                    code: code[0]
-                });
-            }
-        });
+        </section>
 
-        status.textContent = pending.length
-            ? "🛵 Next Stop: " + pending[0].code +
-              " | " + completed + "/3 Completed"
-            : "🎉 ORDER COMPLETE!";
+        <!-- DELIVERY MISSION -->
 
-        if (!pending.length) return;
+        <section id="missionPage" class="page">
 
-        pen.strokeStyle = "#1677d2";
-        pen.lineWidth = 5;
-        pen.lineCap = "round";
-        pen.lineJoin = "round";
-        pen.setLineDash([10, 7]);
+            <h2>Your Delivery Mission</h2>
 
-        const walkway = 292;
-        let currentX = 50;
+            <p class="mission-intro">
+                Visit any 3 different restaurants, cafés or dessert shops.
+            </p>
 
-        pending.forEach(stop => {
-            const left = parseFloat(stop.booth.style.left);
-            const top = parseFloat(stop.booth.style.top);
+            <button type="button"
+                    id="scanQRButton"
+                    class="primary scan-btn">
 
-            const sideAccess = top === 90 || top === 395;
-            const x = sideAccess ? left - 5 : left + 50;
+                ▣ Scan QR Code
 
-            const y = sideAccess
-                ? top + 29
-                : top < walkway ? top + 58 : top;
+            </button>
 
-            pen.beginPath();
-            pen.moveTo(currentX, walkway);
-            pen.lineTo(x, walkway);
-            pen.lineTo(x, y);
+            <p id="scanFeedback"
+               class="feedback"
+               role="status"
+               aria-live="polite"
+               hidden>
+            </p>
 
-            if (sideAccess) pen.lineTo(left, y);
+            <div id="missionBox"></div>
 
-            pen.stroke();
-            currentX = x;
-        });
+        </section>
 
-        pen.beginPath();
-        pen.moveTo(currentX, walkway);
-        pen.lineTo(1190, walkway);
-        pen.stroke();
-        pen.setLineDash([]);
-    }
+        <!-- RESTAURANTS -->
 
-    const observer = new MutationObserver(updateDeliveryRoute);
+        <section id="restaurantsPage" class="page" hidden>
 
-    observer.observe(missionPanel, {
-        childList: true,
-        subtree: true
-    });
+            <h2>Food Zones</h2>
 
-    updateDeliveryRoute();
-})();
-</script>
-    <style>
-header.order-home {
-    position: relative;
-    overflow: hidden;
-    background: #193c35;
-    color: #fff9e9;
-    padding: 28px 20px 22px;
-    border-radius: 22px;
-    border-top: 5px solid #c93630;
-}
+            <div class="zone-tabs"
+                 aria-label="Filter restaurants">
 
-header.order-home::before {
-    content: "";
-    display: block;
-    height: 12px;
-    margin: -10px -20px 20px;
-    background: conic-gradient(
-        #c93630 25%, #fff9e9 0 50%,
-        #c93630 0 75%, #fff9e9 0
-    ) 0 0 / 24px 24px;
-}
+                <button type="button"
+                        data-zone="food"
+                        class="active">
 
-header.order-home h1 {
-    color: #ffd48c;
-    font-size: clamp(38px, 8vw, 64px);
-    font-weight: 900;
-    margin: 10px 0;
-}
+                    🍔 Food
 
-header.order-home h2 {
-    color: white;
-    font-size: 18px;
-}
+                </button>
 
-.order-start {
-    display: block;
-    width: 100%;
-    max-width: 330px;
-    margin: 20px auto;
-    padding: 16px;
-    border: none;
-    border-radius: 12px;
-    background: #ffd48c !important;
-    color: #193c35 !important;
-    font-size: 16px;
-    font-weight: 900;
-    cursor: pointer;
-}
+                <button type="button" data-zone="drinks">
+                    🥤 Drinks
+                </button>
 
-.hero-mission {
-    background: #ffffff12;
-    border: 1px solid #ffffff25;
-    padding: 15px;
-    border-radius: 14px;
-    text-align: left;
-}
+                <button type="button" data-zone="dessert">
+                    🍩 Dessert
+                </button>
 
-.hero-mission-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-}
+            </div>
 
-.hero-bar {
-    height: 10px;
-    background: #ffffff25;
-    border-radius: 20px;
-    overflow: hidden;
-    margin: 12px 0;
-}
+            <div id="restaurantList"></div>
 
-#heroFill {
-    height: 100%;
-    width: 0;
-    background: #ffd48c;
-    border-radius: 20px;
-    transition: width .4s ease;
-}
+        </section>
 
-.bottom-nav {
-    background: #fffaf0 !important;
-    box-shadow: 0 -4px 20px #00000015;
-    border-radius: 20px 20px 0 0;
-}
+        <noscript>
+            <p>Please enable JavaScript to play ORDER UP!</p>
+        </noscript>
 
-.bottom-nav button {
-    border-radius: 12px;
-    font-weight: bold;
-}
+    </main>
 
-.bottom-nav button.active {
-    background: #193c35 !important;
-    color: white !important;
-}
+    <!-- BOTTOM NAVIGATION -->
 
-body {
-    padding-bottom: 100px;
-}
-</style>
+    <nav class="bottom-nav" aria-label="Main navigation">
 
-<script>
-(function () {
-    const home = document.querySelector("header");
-    const panel = document.getElementById("missionBox");
-
-    if (!home || !panel) return;
-
-    home.classList.add("order-home");
-
-    home.insertAdjacentHTML("beforeend", `
-        <button class="order-start" id="startOrder">
-            START YOUR ORDER →
+        <button type="button" data-page="mapPage">
+            <span aria-hidden="true">🗺️</span>
+            Map
         </button>
 
-        <div class="hero-mission">
-            <div class="hero-mission-row">
-                <strong>🛵 YOUR DELIVERY</strong>
-                <strong id="heroPercent">0%</strong>
-            </div>
+        <button type="button"
+                data-page="missionPage"
+                class="active"
+                aria-current="page">
 
-            <div class="hero-bar">
-                <div id="heroFill"></div>
-            </div>
+            <span aria-hidden="true">🛵</span>
+            Mission
 
-            <div class="hero-mission-row">
-                <span id="heroStops">0 / 3 Stops</span>
-                <span id="heroNext">Ready to start</span>
-            </div>
-        </div>
-    `);
+        </button>
 
-    const start = document.getElementById("startOrder");
+        <button type="button" data-page="restaurantsPage">
+            <span aria-hidden="true">🍔</span>
+            Restaurants
+        </button>
 
-    start.onclick = function () {
-        const cards = [...panel.querySelectorAll(".mission-card")];
+    </nav>
 
-        const complete = cards.length > 0 &&
-            cards.every(card => card.textContent.includes("Collected"));
+    <!-- QR CAMERA SCANNER -->
 
-        const tab = [...document.querySelectorAll(".bottom-nav button")]
-            .find(b => b.textContent.includes(complete ? "Mission" : "Map"));
+    <dialog id="scannerDialog" aria-labelledby="scannerTitle">
 
-        if (tab) tab.click();
-    };
+        <h2 id="scannerTitle">Scan Station QR</h2>
 
-    function updateHome() {
-        const cards = [...panel.querySelectorAll(".mission-card")];
-
-        const done = cards.filter(c =>
-            c.textContent.includes("Collected")
-        ).length;
-
-        const total = cards.length || 3;
-
-        const percent = Math.round(done / total * 100);
-
-        document.getElementById("heroPercent").textContent =
-            percent + "%";
-
-        document.getElementById("heroFill").style.width =
-            percent + "%";
-
-        document.getElementById("heroStops").textContent =
-            done + " / " + total + " Stops";
-
-        const next = cards.find(c =>
-            !c.textContent.includes("Collected")
-        );
-
-        document.getElementById("heroNext").textContent =
-            next ? next.querySelector("h3").textContent
-                 : "ORDER COMPLETE!";
-
-        start.textContent = done === total
-            ? "VIEW YOUR REWARD →"
-            : done > 0
-                ? "CONTINUE YOUR ORDER →"
-                : "START YOUR ORDER →";
-    }
-
-    new MutationObserver(updateHome).observe(panel, {
-        childList: true,
-        subtree: true
-    });
-
-    updateHome();
-})();
-</script>
-    <style>
-.reward.reward-ticket {
-    background: #fff4d7 !important;
-    color: #193c35 !important;
-    border: 3px dashed #c93630;
-    border-radius: 16px;
-    padding: 25px 18px;
-    text-align: center;
-}
-
-.reward-ticket h2 {
-    color: #c93630;
-    margin: 10px 0;
-}
-
-.ticket-code {
-    font-size: 38px;
-    font-weight: 900;
-    letter-spacing: 8px;
-    padding: 15px;
-    margin: 12px 0;
-    border: 2px dashed #193c35;
-    border-radius: 10px;
-}
-
-.ticket-copy {
-    background: #193c35 !important;
-    color: white !important;
-    padding: 12px 24px;
-    border-radius: 10px;
-    border: none;
-    cursor: pointer;
-}
-
-.order-confetti {
-    position: fixed;
-    top: -20px;
-    width: 10px;
-    height: 14px;
-    pointer-events: none;
-    z-index: 9999;
-    animation: orderFall 2.5s linear forwards;
-}
-
-@keyframes orderFall {
-    to {
-        transform: translateY(110vh) rotate(720deg);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .order-confetti {
-        display: none;
-    }
-}
-</style>
-
-<script>
-(function () {
-    const panel = document.getElementById("missionBox");
-    if (!panel) return;
-
-    let celebrated = false;
-
-    function celebrateOrder() {
-        const colors = [
-            "#c93630", "#193c35",
-            "#ffd48c", "#267768"
-        ];
-
-        for (let i = 0; i < 40; i++) {
-            const piece = document.createElement("div");
-
-            piece.className = "order-confetti";
-            piece.style.left = Math.random() * 100 + "vw";
-            piece.style.background = colors[i % colors.length];
-            piece.style.animationDelay = Math.random() + "s";
-
-            document.body.appendChild(piece);
-
-            setTimeout(() => piece.remove(), 4000);
-        }
-    }
-
-    function updateRewardTicket() {
-        const reward = panel.querySelector(".reward");
-
-        if (!reward) return;
-
-        if (!reward.textContent.includes("ORDER COMPLETE!") &&
-            !reward.classList.contains("reward-ticket")) {
-            celebrated = false;
-            return;
-        }
-
-        if (reward.dataset.ticketReady) return;
-
-        reward.dataset.ticketReady = "true";
-        reward.classList.add("reward-ticket");
-
-        reward.innerHTML = `
-            <div>YDA FOOD FESTIVAL 6</div>
-
-            <h2>🎉 ORDER COMPLETE!</h2>
-
-            <p>3 / 3 Stops Completed</p>
-
-            <hr style="border:1px dashed #193c35">
-
-            <p>YOUR REWARD CODE</p>
-
-            <div class="ticket-code">YDA</div>
-
-            <button class="ticket-copy">COPY CODE</button>
-
-            <p>Demo Reward · Diner Edition</p>
-        `;
-
-        const copy = reward.querySelector(".ticket-copy");
-
-        copy.onclick = async function () {
-            try {
-                await navigator.clipboard.writeText("YDA");
-                copy.textContent = "✓ COPIED!";
-            } catch {
-                copy.textContent = "Code: YDA";
-            }
-        };
-
-        if (!celebrated) {
-            celebrateOrder();
-            celebrated = true;
-        }
-    }
-
-    new MutationObserver(updateRewardTicket)
-        .observe(panel, {
-            childList: true,
-            subtree: true
-        });
-
-    updateRewardTicket();
-})();
-</script>
-    <style>
-#scanQRButton {
-    background: #193c35;
-    color: white;
-    padding: 15px 24px;
-    border: none;
-    border-radius: 12px;
-    font-size: 16px;
-    font-weight: bold;
-    margin: 12px auto;
-    cursor: pointer;
-}
-
-#scannerDialog {
-    width: min(90%, 420px);
-    padding: 20px;
-    border: none;
-    border-radius: 20px;
-    background: #fff4df;
-    color: #193c35;
-    text-align: center;
-    box-sizing: border-box;
-}
-
-#scannerDialog::backdrop {
-    background: #000000ad;
-}
-
-#qrReader {
-    width: 100%;
-    overflow: hidden;
-    border-radius: 12px;
-    background: #193c35;
-}
-
-#closeScanner {
-    background: #c93630;
-    color: white;
-    border: none;
-    padding: 12px 25px;
-    border-radius: 10px;
-    margin-top: 15px;
-}
-</style>
-
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-
-<script>
-(function () {
-    const panel = document.getElementById("missionBox");
-    if (!panel) return;
-
-    const scanButton = document.createElement("button");
-
-    scanButton.id = "scanQRButton";
-    scanButton.textContent = "▣ Scan QR Code";
-
-    panel.before(scanButton);
-
-    const dialog = document.createElement("dialog");
-
-    dialog.id = "scannerDialog";
-
-    dialog.innerHTML = `
-        <h2>Scan Station QR</h2>
         <div id="qrReader"></div>
-        <p id="scanMessage">Align the QR code inside the frame.</p>
-        <button id="closeScanner">Cancel</button>
-    `;
 
-    document.body.appendChild(dialog);
+        <p id="scanMessage"
+           role="status"
+           aria-live="polite">
 
-    let scanner = null;
-    let starting = null;
-    let busy = false;
+            Align the QR code inside the frame.
 
-    function extractCode(value) {
-        let code = value.trim();
+        </p>
 
-        try {
-            const url = new URL(code);
+        <button type="button"
+                id="closeScanner"
+                class="secondary">
 
-            if (url.origin !== location.origin) return null;
+            Cancel
 
-            if (
-                url.pathname.replace(/\/index\.html$/, "/")
-                    .replace(/\/$/, "") !== "/ORDER-UP"
-            ) return null;
+        </button>
 
-            code = url.searchParams.get("station") || "";
-        } catch {}
+    </dialog>
 
-        code = code.trim().toUpperCase();
-
-        return /^(F(0[1-9]|1[0-9]|20)|D(0[1-9]|1[0-2])|S0[12])$/
-            .test(code) ? code : null;
-    }
-
-    async function stopScanner() {
-        busy = true;
-
-        try {
-            await starting;
-
-            if (scanner && scanner.isScanning) {
-                await scanner.stop();
-            }
-        } catch {}
-
-        if (scanner) {
-            try { scanner.clear(); } catch {}
-        }
-
-        scanner = null;
-        starting = null;
-
-        if (dialog.open) dialog.close();
-
-        scanButton.disabled = false;
-    }
-
-    scanButton.onclick = async function () {
-        scanButton.disabled = true;
-        busy = false;
-
-        dialog.showModal();
-
-        const message = document.getElementById("scanMessage");
-
-        message.textContent = "Allow camera access to scan.";
-
-        try {
-            scanner = new Html5Qrcode("qrReader");
-
-            starting = scanner.start(
-                { facingMode: "environment" },
-                {
-                    fps: 10,
-                    qrbox: (w, h) => {
-                        const size = Math.floor(Math.min(w, h) * 0.7);
-
-                        return { width: size, height: size };
-                    }
-                },
-                async function (decodedText) {
-                    if (busy) return;
-
-                    const code = extractCode(decodedText);
-
-                    if (!code) {
-                        message.textContent = "Invalid station QR code.";
-                        return;
-                    }
-
-                    await stopScanner();
-
-                    verifyCode(code);
-                },
-                function () {}
-            );
-
-            await starting;
-
-            if (!busy) {
-                message.textContent = "Align the QR code inside the frame.";
-            }
-
-        } catch (error) {
-            message.textContent =
-                "Camera unavailable. Use Enter Station Code instead.";
-        }
-    };
-
-    document.getElementById("closeScanner").onclick =
-        stopScanner;
-
-    dialog.addEventListener("cancel", function (event) {
-        event.preventDefault();
-        stopScanner();
-    });
-})();
-</script>
 </body>
 </html>
