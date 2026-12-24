@@ -2,718 +2,766 @@
 
 (() => {
 
-    const zones = {
-        food: [
-            "Blacknight", "Funky", "Johnny Rockets",
-            "Calictus", "Dank", "California Burger",
-            "Pick", "Dot Wings", "Flod", "Sold Out",
-            "Nora Burger", "Plenty Salad", "Los Tacos",
-            "Shake It Burger", "Westwood", "Flork",
-            "Melt Lab", "Chapizza", "Auntie Anne's",
-            "Dave's Hot Chicken"
-        ],
+const zones = {
 
-        drinks: [
-            "Quokka", "Feels", "Iota",
-            "Goya Coffee & Health Bar", "خطوة جمل",
-            "Carbonate", "Toby's Estate",
-            "Ralph's Coffee", "Peet's",
-            "Chalzo", "ماتشا", "Nac"
-        ],
+    food: [
+        "Blacknight",
+        "Funky",
+        "Johnny Rockets",
+        "Calictus",
+        "Dank",
+        "California Burger",
+        "Pick",
+        "Dot Wings",
+        "Flod",
+        "Sold Out",
+        "Nora Burger",
+        "Plenty Salad",
+        "Los Tacos",
+        "Shake It Burger",
+        "Westwood",
+        "Flork",
+        "Melt Lab",
+        "Chapizza",
+        "Auntie Anne's",
+        "Dave's Hot Chicken"
+    ],
 
-        dessert: [
-            "Uptown Donuts", "Mat Cookies"
-        ]
-    };
+    drinks: [
+        "Quokka",
+        "Feels",
+        "Iota",
+        "Goya Coffee & Health Bar",
+        "خطوة جمل",
+        "Carbonate",
+        "Toby's Estate",
+        "Ralph's Coffee",
+        "Peet's",
+        "Chalzo",
+        "ماتشا",
+        "Nac"
+    ],
 
-    const PREFIX = {
-        food: "F",
-        drinks: "D",
-        dessert: "S"
-    };
+    dessert: [
+        "Uptown Donuts",
+        "Mat Cookies"
+    ]
 
-    const LABEL = {
-        food: "Food",
-        drinks: "Drinks",
-        dessert: "Dessert"
-    };
+};
 
-    const TARGET = 3;
-    const STORAGE_KEY = "orderUpFreeChoice20261225";
+const TARGET = 3;
+const STORAGE_KEY = "orderUpFreeChoice20261225";
 
-    const SCANNER_URL =
-        "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js";
+const PREFIX = {
+    food: "F",
+    drinks: "D",
+    dessert: "S"
+};
 
-    const LIVE_ORIGIN = "https://rakanbinfahad.github.io";
-    const LIVE_PATH = "/ORDER-UP";
+const LABEL = {
+    food: "Food",
+    drinks: "Drinks",
+    dessert: "Dessert"
+};
 
-    const restaurants = Object.entries(zones).flatMap(
-        ([zone, names]) =>
-            names.map((name, index) => ({
-                name,
-                zone,
-                index,
-                code: PREFIX[zone] +
-                    String(index + 1).padStart(2, "0")
-            }))
+const restaurants = Object.entries(zones).flatMap(
+    ([zone, names]) =>
+        names.map((name, index) => ({
+            name,
+            zone,
+            index,
+            code: PREFIX[zone] + String(index + 1).padStart(2, "0")
+        }))
+);
+
+const byCode = new Map(
+    restaurants.map(r => [r.code, r])
+);
+
+const $ = id => document.getElementById(id);
+const boothButtons = new Map();
+
+let selectedZone = "food";
+let selectedCode = "";
+let collected = [];
+let scannerPromise = null;
+let scanSession = null;
+
+try {
+
+    const saved = JSON.parse(
+        localStorage.getItem(STORAGE_KEY) || "[]"
     );
 
-    const byCode = new Map(
-        restaurants.map(restaurant => [
-            restaurant.code,
-            restaurant
-        ])
-    );
+    if (Array.isArray(saved)) {
 
-    const $ = id => document.getElementById(id);
+        collected = [...new Set(
+            saved.filter(code => byCode.has(code))
+        )].slice(0, TARGET);
 
-    const collected = loadProgress();
-    const boothButtons = new Map();
-
-    let selectedZone = "food";
-    let selectedCode = "";
-    let activePage = "missionPage";
-
-    function loadProgress() {
-
-        try {
-
-            const saved = JSON.parse(
-                localStorage.getItem(STORAGE_KEY) || "[]"
-            );
-
-            if (!Array.isArray(saved)) return [];
-
-            return [...new Set(
-                saved.filter(code => byCode.has(code))
-            )].slice(0, TARGET);
-
-        } catch (_) {
-            return [];
-        }
     }
 
-    function saveProgress() {
+} catch (_) {}
 
-        try {
-            localStorage.setItem(
-                STORAGE_KEY,
-                JSON.stringify(collected)
-            );
-        } catch (_) {}
+function saveProgress() {
+
+    try {
+
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(collected)
+        );
+
+    } catch (_) {}
+
+}
+
+function element(tag, className, content) {
+
+    const el = document.createElement(tag);
+
+    if (className) el.className = className;
+
+    if (content !== undefined) {
+        el.textContent = content;
     }
 
-    // PAGE NAVIGATION
+    return el;
 
-    function openPage(page, scroll = true) {
+}
 
-        activePage = page;
+/* PAGE NAVIGATION */
 
-        document.querySelectorAll(".page").forEach(element => {
-            element.hidden = element.id !== page;
-        });
+function openPage(page) {
 
-        document.querySelectorAll(".bottom-nav button").forEach(button => {
-
-            const active = button.dataset.page === page;
-
-            button.classList.toggle("active", active);
-
-            if (active) {
-                button.setAttribute("aria-current", "page");
-            } else {
-                button.removeAttribute("aria-current");
-            }
-
-        });
-
-        if (scroll) window.scrollTo(0, 0);
-    }
-
-    document.querySelectorAll(".bottom-nav button").forEach(button => {
-
-        button.addEventListener("click", () => {
-            openPage(button.dataset.page);
-        });
-
+    document.querySelectorAll(".page").forEach(el => {
+        el.hidden = el.id !== page;
     });
 
-    $("startOrder").addEventListener("click", () => {
+    document.querySelectorAll(".bottom-nav button").forEach(btn => {
 
-        openPage(
-            collected.length === TARGET
-                ? "missionPage"
-                : "mapPage"
+        btn.classList.toggle(
+            "active",
+            btn.dataset.page === page
         );
 
     });
 
-    // QR CODE VALIDATION
+}
 
-    function normalizePath(path) {
+document.querySelectorAll(".bottom-nav button").forEach(btn => {
 
-        return path
-            .replace(/\/index\.html$/i, "/")
-            .replace(/\/+$/, "") || "/";
+    btn.addEventListener("click", () => {
+
+        openPage(btn.dataset.page);
+        window.scrollTo(0, 0);
+
+    });
+
+});
+
+$("startOrder").addEventListener("click", () => {
+
+    openPage(
+        collected.length === TARGET
+            ? "missionPage"
+            : "mapPage"
+    );
+
+    document.querySelector(".page:not([hidden])")
+        .scrollIntoView({ behavior: "smooth" });
+
+});
+
+/* QR VALIDATION */
+
+function normalizePath(path) {
+
+    return path
+        .replace(/\/index\.html$/i, "/")
+        .replace(/\/+$/, "") || "/";
+
+}
+
+function extractCode(input) {
+
+    if (!input) return null;
+
+    let code = String(input).trim();
+
+    try {
+
+        const url = new URL(code);
+
+        const official =
+            url.origin === "https://rakanbinfahad.github.io" &&
+            normalizePath(url.pathname) === "/ORDER-UP";
+
+        const current =
+            url.origin === location.origin &&
+            normalizePath(url.pathname) ===
+            normalizePath(location.pathname);
+
+        if (!official && !current) return null;
+
+        code = url.searchParams.get("station") || "";
+
+    } catch (_) {}
+
+    code = code.trim().toUpperCase();
+
+    return byCode.has(code) ? code : null;
+
+}
+
+function feedback(message, error = false) {
+
+    const box = $("scanFeedback");
+
+    box.textContent = message;
+    box.hidden = !message;
+    box.classList.toggle("error", error);
+
+}
+
+function verifyCode(input) {
+
+    if (!input) return;
+
+    openPage("missionPage");
+
+    const code = extractCode(input);
+
+    if (!code) {
+
+        feedback("Invalid station QR code.", true);
+        return;
+
     }
 
-    function extractCode(value) {
-
-        if (typeof value !== "string") return null;
-
-        let code = value.trim();
-
-        if (!code) return null;
-
-        try {
-
-            const url = new URL(code);
-
-            const isLive =
-                url.origin === LIVE_ORIGIN &&
-                normalizePath(url.pathname) === LIVE_PATH;
-
-            const isThisPage =
-                url.origin === location.origin &&
-                normalizePath(url.pathname) ===
-                normalizePath(location.pathname);
-
-            if (!isLive && !isThisPage) return null;
-
-            code = url.searchParams.get("station") || "";
-
-        } catch (_) {}
-
-        code = code.trim().toUpperCase();
-
-        return byCode.has(code) ? code : null;
-    }
-
-    function feedback(message, error = false) {
-
-        const box = $("scanFeedback");
-
-        box.textContent = message;
-        box.hidden = !message;
-        box.classList.toggle("error", error);
-    }
-
-    function verifyCode(input) {
-
-        if (
-            input === null ||
-            input === undefined ||
-            String(input).trim() === ""
-        ) return;
-
-        openPage("missionPage", false);
-
-        const code = extractCode(input);
-
-        if (!code) {
-
-            feedback(
-                "Invalid station QR code. Please use a participating restaurant's QR.",
-                true
-            );
-
-            return;
-        }
-
-        if (collected.includes(code)) {
-
-            feedback(
-                byCode.get(code).name +
-                " has already been collected.",
-                true
-            );
-
-            return;
-        }
-
-        if (collected.length === TARGET) {
-
-            feedback(
-                "Your order is already complete! Start a new mission to play again.",
-                true
-            );
-
-            return;
-        }
-
-        collected.push(code);
-
-        saveProgress();
-        render();
+    if (collected.includes(code)) {
 
         feedback(
-            collected.length === TARGET
-                ? "Congratulations! Your reward is unlocked."
-                : byCode.get(code).name + " — Pickup completed!"
+            byCode.get(code).name + " already collected.",
+            true
         );
 
-        if (collected.length === TARGET) {
-            celebrateOrder();
+        return;
+
+    }
+
+    if (collected.length >= TARGET) {
+
+        feedback("Your order is already complete!", true);
+        return;
+
+    }
+
+    collected.push(code);
+
+    saveProgress();
+    render();
+
+    if (collected.length === TARGET) {
+
+        feedback("Congratulations! Your reward is unlocked.");
+        celebrate();
+
+    } else {
+
+        feedback(
+            byCode.get(code).name + " — Pickup completed!"
+        );
+
+    }
+
+}
+
+/* MAP */
+
+function buildMap() {
+
+    const plan = element("div");
+    plan.id = "courtyardPlan";
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = 1240;
+    canvas.height = 500;
+
+    plan.append(canvas);
+
+    const ctx = canvas.getContext("2d");
+
+    if (ctx) {
+
+        ctx.fillStyle = "#eadcc2";
+        ctx.fillRect(0, 0, 1240, 500);
+
+        ctx.fillStyle = "#b8aa8d";
+        ctx.fillRect(15, 15, 1210, 65);
+
+        for (let x = 20; x < 1210; x += 55) {
+
+            ctx.fillStyle = "#fff9e9";
+
+            ctx.beginPath();
+            ctx.moveTo(x, 20);
+            ctx.lineTo(x + 52, 20);
+            ctx.lineTo(x + 26, 75);
+            ctx.closePath();
+            ctx.fill();
+
+        }
+
+        ctx.fillStyle = "#fff7e8";
+        ctx.fillRect(15, 230, 1210, 85);
+
+        ctx.strokeStyle = "#d94235";
+        ctx.lineWidth = 5;
+        ctx.setLineDash([12, 10]);
+
+        ctx.beginPath();
+        ctx.moveTo(50, 272);
+        ctx.lineTo(1190, 272);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#193c35";
+        ctx.font = "bold 16px Arial";
+
+        ctx.fillText("ENTRANCE", 25, 250);
+        ctx.fillText("MAIN WALKWAY", 545, 250);
+        ctx.fillText("FINISH", 1150, 250);
+
+        for (let x = 40; x < 1200; x += 90) {
+
+            ctx.fillStyle = "#69875c";
+            ctx.beginPath();
+            ctx.arc(x, 478, 17, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#9fb58a";
+            ctx.beginPath();
+            ctx.arc(x - 5, 473, 10, 0, Math.PI * 2);
+            ctx.fill();
+
         }
 
     }
 
-    function createElement(tag, className, content) {
+    restaurants.forEach(r => {
 
-        const element = document.createElement(tag);
+        let x, y;
 
-        if (className) element.className = className;
+        if (r.zone === "food") {
 
-        if (content !== undefined) {
-            element.textContent = content;
+            x = 80 + (r.index % 10) * 110;
+            y = 90 + Math.floor(r.index / 10) * 70;
+
+        } else if (r.zone === "drinks") {
+
+            x = 80 + (r.index % 6) * 110;
+            y = 325 + Math.floor(r.index / 6) * 70;
+
+        } else {
+
+            x = 950 + r.index * 110;
+            y = 370;
+
         }
 
-        return element;
-    }
-
-    // RESTAURANT DETAILS
-
-    function showRestaurant(code) {
-
-        const restaurant = byCode.get(code);
-
-        if (!restaurant) return;
-
-        selectedCode = code;
-
-        const panel = $("selectedRestaurant");
-
-        panel.replaceChildren(
-
-            createElement("h3", "", restaurant.name),
-
-            createElement(
-                "p",
-                "muted",
-                LABEL[restaurant.zone] + " · Booth " + code
-            ),
-
-            createElement(
-                "p",
-                "",
-                collected.includes(code)
-                    ? "✓ Collected"
-                    : "Visit this booth to collect your pickup."
-            )
-
+        const btn = element(
+            "button",
+            "site-booth " + r.zone
         );
 
-        const img = createElement("img");
+        btn.style.left = x + "px";
+        btn.style.top = y + "px";
 
-        img.alt = "QR Code " + code;
+        const logo = element("img", "booth-logo");
 
-        const paths = [
-            "./" + code + ".png",
-            "./QR/" + code + ".png",
-            "./qr/" + code + ".png"
-        ];
+        logo.alt = "";
 
-        let next = 0;
+        const extensions =
+            ["F12", "F20", "S01"].includes(r.code)
+                ? ["jpg", "png", "jpeg", "webp"]
+                : ["png", "jpg", "jpeg", "webp"];
 
-        img.onerror = () => {
+        let attempt = 0;
 
-            if (selectedCode !== code || !img.isConnected) return;
+        logo.onerror = () => {
 
-            next++;
+            attempt++;
 
-            if (next < paths.length) {
+            if (attempt < extensions.length) {
 
-                img.src = paths[next];
+                logo.src =
+                    "./logo-" + r.code + "." + extensions[attempt];
 
             } else {
 
-                img.remove();
-
-                panel.append(
-                    createElement(
-                        "p",
-                        "muted",
-                        "QR image not available online. Use the printed station QR."
-                    )
-                );
+                logo.remove();
 
             }
 
         };
 
-        panel.append(
-            img,
-            createElement("p", "muted", "QR preview · Booth " + code)
+        btn.append(
+            logo,
+            element("span", "", r.name),
+            element("span", "booth-code", r.code)
         );
 
-        img.src = paths[0];
-    }
-
-    // FESTIVAL MAP
-
-    function buildMap() {
-
-        const plan = createElement("div");
-
-        plan.id = "courtyardPlan";
-
-        const canvas = document.createElement("canvas");
-
-        canvas.width = 1240;
-        canvas.height = 500;
-
-        plan.append(canvas);
-
-        const ctx = canvas.getContext("2d");
-
-        if (ctx) {
-
-            ctx.fillStyle = "#eadcc2";
-            ctx.fillRect(0, 0, 1240, 500);
-
-            ctx.fillStyle = "#b8aa8d";
-            ctx.fillRect(15, 15, 1210, 65);
-
-            // SHADED WALKWAY
-
-            for (let x = 20; x < 1210; x += 55) {
-
-                ctx.fillStyle = "#fff9e9";
-
-                ctx.beginPath();
-                ctx.moveTo(x, 20);
-                ctx.lineTo(x + 52, 20);
-                ctx.lineTo(x + 26, 75);
-                ctx.closePath();
-                ctx.fill();
-
-            }
-
-            // MAIN WALKWAY
-
-            ctx.fillStyle = "#fff7e8";
-            ctx.fillRect(15, 230, 1210, 85);
-
-            ctx.strokeStyle = "#d94235";
-            ctx.lineWidth = 5;
-            ctx.setLineDash([12, 10]);
-
-            ctx.beginPath();
-            ctx.moveTo(50, 272);
-            ctx.lineTo(1190, 272);
-            ctx.stroke();
-
-            ctx.setLineDash([]);
-
-            ctx.fillStyle = "#193c35";
-            ctx.font = "bold 16px Arial";
-
-            ctx.fillText("ENTRANCE", 25, 250);
-            ctx.fillText("MAIN WALKWAY", 545, 250);
-            ctx.fillText("FINISH", 1150, 250);
-
-            function drawTree(x, y) {
-
-                ctx.fillStyle = "#69875c";
-
-                ctx.beginPath();
-                ctx.arc(x, y, 17, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.fillStyle = "#9fb58a";
-
-                ctx.beginPath();
-                ctx.arc(x - 5, y - 5, 10, 0, Math.PI * 2);
-                ctx.fill();
-
-            }
-
-            for (let x = 40; x < 1200; x += 90) {
-                drawTree(x, 478);
-            }
-
-        }
-
-        const jpgLogos = new Set(["F12", "F20", "S01"]);
-
-        for (const restaurant of restaurants) {
-
-            const { zone, code, name, index } = restaurant;
-
-            let x, y;
-
-            if (zone === "food") {
-
-                x = 80 + (index % 10) * 110;
-                y = 90 + Math.floor(index / 10) * 70;
-
-            } else if (zone === "drinks") {
-
-                x = 80 + (index % 6) * 110;
-                y = 325 + Math.floor(index / 6) * 70;
-
-            } else {
-
-                x = 950 + index * 110;
-                y = 370;
-
-            }
-
-            const button = createElement(
-                "button",
-                "site-booth " + zone
-            );
-
-            button.type = "button";
-            button.dataset.code = code;
-
-            button.style.left = x + "px";
-            button.style.top = y + "px";
-
-            button.setAttribute("aria-label", code + " " + name);
-
-            const logo = createElement("img", "booth-logo");
-
-            logo.alt = "";
-            logo.loading = "lazy";
-
-            const ext = jpgLogos.has(code)
-                ? ["jpg", "png", "jpeg", "webp"]
-                : ["png", "jpg", "jpeg", "webp"];
-
-            let attempt = 0;
-
-            logo.onerror = () => {
-
-                attempt++;
-
-                if (attempt < ext.length) {
-                    logo.src = "./logo-" + code + "." + ext[attempt];
-                } else {
-                    logo.remove();
-                }
-
-            };
-
-            button.append(
-
-                logo,
-
-                createElement("span", "", name),
-
-                createElement("span", "booth-code", code)
-
-            );
-
-            logo.src = "./logo-" + code + "." + ext[0];
-
-            button.addEventListener("click", () => {
-                showRestaurant(code);
-            });
-
-            plan.append(button);
-
-            boothButtons.set(code, button);
-
-        }
-
-        $("festivalMap").replaceChildren(plan);
-    }
-
-    function updateMap() {
-
-        boothButtons.forEach((button, code) => {
-
-            button.classList.toggle(
-                "route-collected",
-                collected.includes(code)
-            );
-
+        logo.src =
+            "./logo-" + r.code + "." + extensions[0];
+
+        btn.addEventListener("click", () => {
+            showRestaurant(r.code);
         });
 
-        $("routeStatus").textContent =
-            collected.length === TARGET
-                ? "🎉 ORDER COMPLETE!"
-                : "Choose any restaurant · " +
-                    collected.length + "/" + TARGET + " completed";
+        boothButtons.set(r.code, btn);
 
-        if (selectedCode) {
-
-            const panel = $("selectedRestaurant");
-
-            const status = panel.querySelectorAll("p")[1];
-
-            if (status) {
-
-                status.textContent = collected.includes(selectedCode)
-                    ? "✓ Collected"
-                    : "Visit this booth to collect your pickup.";
-
-            }
-
-        }
-
-    }
-
-    // RESTAURANT LIST
-
-    function renderList() {
-
-        document.querySelectorAll("[data-zone]").forEach(button => {
-
-            button.classList.toggle(
-                "active",
-                selectedZone === button.dataset.zone
-            );
-
-            button.setAttribute(
-                "aria-pressed",
-                String(selectedZone === button.dataset.zone)
-            );
-
-        });
-
-        const list = $("restaurantList");
-
-        list.replaceChildren();
-
-        restaurants
-            .filter(restaurant => restaurant.zone === selectedZone)
-            .forEach(restaurant => {
-
-                const row = createElement("button", "restaurant-row");
-
-                row.type = "button";
-
-                const status = collected.includes(restaurant.code);
-
-                row.append(
-
-                    createElement("span", "", restaurant.name),
-
-                    createElement(
-                        "span",
-                        "row-code" + (status ? " row-collected" : ""),
-                        restaurant.code + (status ? " · ✓" : " · →")
-                    )
-
-                );
-
-                row.addEventListener("click", () => {
-
-                    openPage("mapPage");
-
-                    showRestaurant(restaurant.code);
-
-                    const booth = boothButtons.get(restaurant.code);
-
-                    if (booth) {
-
-                        $("festivalMap").scrollLeft =
-                            Math.max(0, booth.offsetLeft - 30);
-
-                    }
-
-                    $("selectedRestaurant").scrollIntoView({
-                        block: "nearest"
-                    });
-
-                });
-
-                list.append(row);
-
-            });
-
-    }
-
-    document.querySelectorAll("[data-zone]").forEach(button => {
-
-        button.addEventListener("click", () => {
-
-            selectedZone = button.dataset.zone;
-
-            renderList();
-
-        });
+        plan.append(btn);
 
     });
 
-    // HOME PROGRESS
+    $("festivalMap").replaceChildren(plan);
 
-    function updateHome() {
+}
 
-        const count = collected.length;
-        const percent = Math.round(count / TARGET * 100);
+/* RESTAURANT DETAILS */
 
-        $("heroPercent").textContent = percent + "%";
+function showRestaurant(code) {
 
-        $("heroFill").style.width = percent + "%";
+    const restaurant = byCode.get(code);
 
-        $("heroFill").parentElement.setAttribute(
-            "aria-valuenow",
-            count
+    if (!restaurant) return;
+
+    selectedCode = code;
+
+    const panel = $("selectedRestaurant");
+
+    panel.replaceChildren(
+
+        element("h3", "", restaurant.name),
+
+        element(
+            "p", "",
+            LABEL[restaurant.zone] + " · Booth " + code
+        ),
+
+        element(
+            "p", "",
+            collected.includes(code)
+                ? "✓ Collected"
+                : "Visit this booth to collect your pickup."
+        )
+
+    );
+
+    const img = element("img");
+
+    img.alt = "QR Code " + code;
+
+    const paths = [
+        "./" + code + ".png",
+        "./QR/" + code + ".png",
+        "./qr/" + code + ".png"
+    ];
+
+    let attempt = 0;
+
+    img.onerror = () => {
+
+        if (selectedCode !== code || !img.isConnected) return;
+
+        attempt++;
+
+        if (attempt < paths.length) {
+
+            img.src = paths[attempt];
+
+        } else {
+
+            img.remove();
+
+            panel.append(
+                element("p", "muted", "Use the printed station QR.")
+            );
+
+        }
+
+    };
+
+    panel.append(img);
+
+    img.src = paths[0];
+
+}
+
+/* RESTAURANT LIST */
+
+function renderList() {
+
+    const list = $("restaurantList");
+
+    list.replaceChildren();
+
+    document.querySelectorAll("[data-zone]").forEach(btn => {
+
+        btn.classList.toggle(
+            "active",
+            btn.dataset.zone === selectedZone
         );
 
-        $("heroStops").textContent =
-            count + " / " + TARGET + " Stops";
+    });
 
-        $("heroNext").textContent =
-            count === TARGET
-                ? "ORDER COMPLETE!"
-                : "Choose any restaurant";
+    restaurants
+        .filter(r => r.zone === selectedZone)
+        .forEach(r => {
 
-        $("startOrder").textContent =
-            count === TARGET
-                ? "VIEW YOUR REWARD →"
-                : count > 0
-                    ? "CONTINUE YOUR ORDER →"
-                    : "START YOUR ORDER →";
+            const row = element(
+                "button",
+                "restaurant-row"
+            );
 
-    }
+            row.append(
 
-    // YDA REWARD
+                element("span", "", r.name),
 
-    function createReward(count) {
-
-        const reward = createElement(
-            "div",
-            "reward" + (count === TARGET ? " reward-ticket" : "")
-        );
-
-        if (count !== TARGET) {
-
-            reward.append(
-
-                createElement("h2", "", "🔒 Reward Locked"),
-
-                createElement(
-                    "p",
-                    "",
-                    "Collect " + (TARGET - count) +
-                    " more pickup" +
-                    (TARGET - count === 1 ? "" : "s") + "."
+                element(
+                    "span", "row-code",
+                    r.code + (
+                        collected.includes(r.code)
+                            ? " ✓"
+                            : " →"
+                    )
                 )
 
             );
 
-            return reward;
+            row.addEventListener("click", () => {
+
+                openPage("mapPage");
+                showRestaurant(r.code);
+
+                const booth = boothButtons.get(r.code);
+
+                if (booth) {
+
+                    $("festivalMap").scrollLeft =
+                        Math.max(0, booth.offsetLeft - 30);
+
+                }
+
+                $("selectedRestaurant").scrollIntoView({
+                    block: "nearest"
+                });
+
+            });
+
+            list.append(row);
+
+        });
+
+}
+
+document.querySelectorAll("[data-zone]").forEach(btn => {
+
+    btn.addEventListener("click", () => {
+
+        selectedZone = btn.dataset.zone;
+
+        renderList();
+
+    });
+
+});
+
+/* DELIVERY MISSION */
+
+function render() {
+
+    const count = collected.length;
+    const percent = Math.round(count / TARGET * 100);
+
+    $("heroPercent").textContent = percent + "%";
+
+    $("heroFill").style.width = percent + "%";
+
+    $("heroStops").textContent = count + " / 3 Stops";
+
+    $("heroNext").textContent =
+        count === TARGET
+            ? "ORDER COMPLETE!"
+            : "Choose any restaurant";
+
+    $("startOrder").textContent =
+        count === TARGET
+            ? "VIEW YOUR REWARD →"
+            : count > 0
+                ? "CONTINUE YOUR ORDER →"
+                : "START YOUR ORDER →";
+
+    $("routeStatus").textContent =
+        count === TARGET
+            ? "🎉 ORDER COMPLETE!"
+            : "Choose any restaurant · " + count + "/3 completed";
+
+    boothButtons.forEach((btn, code) => {
+
+        btn.classList.toggle(
+            "route-collected",
+            collected.includes(code)
+        );
+
+    });
+
+    if (selectedCode) {
+
+        const status = $("selectedRestaurant")
+            .querySelectorAll("p")[1];
+
+        if (status) {
+
+            status.textContent = collected.includes(selectedCode)
+                ? "✓ Collected"
+                : "Visit this booth to collect your pickup.";
 
         }
 
-        const copy = createElement(
-            "button",
-            "primary ticket-copy",
-            "COPY CODE"
+    }
+
+    const box = $("missionBox");
+
+    box.replaceChildren();
+
+    const progressCard = element("div", "mission-progress");
+
+    const progressRow = element("div", "mission-progress-row");
+
+    progressRow.append(
+
+        element("h3", "", count + " / 3 Stops Completed"),
+
+        element("strong", "", percent + "%")
+
+    );
+
+    const progress = document.createElement("progress");
+
+    progress.max = TARGET;
+    progress.value = count;
+
+    progressCard.append(progressRow, progress);
+    box.append(progressCard);
+
+    for (let i = 0; i < TARGET; i++) {
+
+        const r = byCode.get(collected[i]);
+
+        const card = element(
+            "div",
+            "mission-card" + (r ? " collected" : "")
         );
 
-        copy.type = "button";
+        const content = element("div", "stop-content");
+
+        content.append(
+
+            element(
+                "h3", "",
+                r ? r.name : "Choose any restaurant"
+            ),
+
+            element(
+                "p", "",
+                r
+                    ? LABEL[r.zone] + " · Booth " + r.code
+                    : "Scan any participating booth"
+            )
+
+        );
+
+        card.append(
+
+            element(
+                "div", "stop-icon",
+                r ? "✓" : String(i + 1)
+            ),
+
+            content,
+
+            element(
+                "span", "stop-status",
+                r ? "Collected" : "Pending"
+            )
+
+        );
+
+        box.append(card);
+
+    }
+
+    const actions = element("div", "mission-actions");
+
+    const manual = element(
+        "button", "manual-code", "Enter Station Code"
+    );
+
+    manual.disabled = count === TARGET;
+
+    manual.addEventListener("click", () => {
+
+        verifyCode(
+            prompt("Enter station code (e.g. F05)")
+        );
+
+    });
+
+    const reset = element(
+        "button", "secondary", "New Mission"
+    );
+
+    reset.addEventListener("click", () => {
+
+        if (
+            collected.length &&
+            !confirm("Start a new mission and reset progress?")
+        ) return;
+
+        collected = [];
+
+        saveProgress();
+        feedback("");
+        render();
+
+    });
+
+    actions.append(manual, reset);
+
+    box.append(actions);
+
+    /* REWARD */
+
+    const reward = element(
+        "div",
+        "reward" + (count === TARGET ? " reward-ticket" : "")
+    );
+
+    if (count === TARGET) {
+
+        const copy = element(
+            "button", "primary", "COPY CODE"
+        );
 
         copy.addEventListener("click", async () => {
 
             try {
 
                 await navigator.clipboard.writeText("YDA");
-
                 copy.textContent = "✓ COPIED!";
 
             } catch (_) {
@@ -726,471 +774,333 @@
 
         reward.append(
 
-            createElement("p", "", "YDA FOOD FESTIVAL 6"),
+            element("p", "", "YDA FOOD FESTIVAL 6"),
 
-            createElement("h2", "", "🎉 ORDER COMPLETE!"),
+            element("h2", "", "🎉 ORDER COMPLETE!"),
 
-            createElement("p", "", "3 / 3 Stops Completed"),
+            element("p", "", "3 / 3 Stops Completed"),
 
-            createElement("p", "", "YOUR REWARD CODE"),
+            element("p", "", "YOUR REWARD CODE"),
 
-            createElement("div", "ticket-code", "YDA"),
+            element("div", "ticket-code", "YDA"),
 
             copy,
 
-            createElement("p", "", "Demo Reward · Diner Edition")
+            element("p", "", "Demo Reward · Diner Edition")
 
         );
 
-        return reward;
+    } else {
+
+        reward.append(
+
+            element("h2", "", "🔒 Reward Locked"),
+
+            element(
+                "p", "",
+                "Collect " + (TARGET - count) + " more pickup" +
+                (TARGET - count === 1 ? "." : "s.")
+            )
+
+        );
 
     }
 
-    // DELIVERY MISSION
+    box.append(reward);
 
-    function renderMission() {
+    $("scanQRButton").disabled =
+        count === TARGET || Boolean(scanSession);
 
-        const count = collected.length;
+    renderList();
 
-        const percent = Math.round(count / TARGET * 100);
+}
 
-        const panel = $("missionBox");
+/* CELEBRATION */
 
-        panel.replaceChildren();
+function celebrate() {
 
-        const progressCard = createElement("div", "mission-progress");
+    if (
+        matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) return;
 
-        const progressRow = createElement("div", "mission-progress-row");
+    const colors = [
+        "#c93630",
+        "#193c35",
+        "#ffd48c",
+        "#267768"
+    ];
 
-        const progress = document.createElement("progress");
+    for (let i = 0; i < 40; i++) {
 
-        progress.max = TARGET;
-        progress.value = count;
+        const piece = element("div", "order-confetti");
 
-        progress.setAttribute("aria-label", "Completed pickups");
+        piece.style.left = Math.random() * 100 + "vw";
 
-        progressRow.append(
+        piece.style.background = colors[i % colors.length];
 
-            createElement(
-                "h3",
-                "",
-                count + " / " + TARGET + " Stops Completed"
-            ),
+        piece.style.animationDelay = Math.random() + "s";
 
-            createElement("strong", "", percent + "%")
+        document.body.append(piece);
 
-        );
+        setTimeout(() => piece.remove(), 4000);
 
-        progressCard.append(progressRow, progress);
+    }
 
-        panel.append(progressCard);
+}
 
-        for (let i = 0; i < TARGET; i++) {
+/* QR CAMERA */
 
-            const restaurant = byCode.get(collected[i]);
+function loadScanner() {
 
-            const card = createElement(
-                "div",
-                "mission-card" + (restaurant ? " collected" : "")
-            );
+    if (typeof window.Html5Qrcode === "function") {
+        return Promise.resolve();
+    }
 
-            const content = createElement("div", "stop-content");
+    if (!scannerPromise) {
 
-            content.append(
+        scannerPromise = new Promise((resolve, reject) => {
 
-                createElement(
-                    "h3",
-                    "",
-                    restaurant
-                        ? restaurant.name
-                        : "Choose any restaurant"
-                ),
+            const script = document.createElement("script");
 
-                createElement(
-                    "p",
-                    "",
-                    restaurant
-                        ? LABEL[restaurant.zone] +
-                            " · Booth " + restaurant.code
-                        : "Scan any participating booth"
-                )
+            script.src =
+                "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js";
 
-            );
+            script.async = true;
 
-            card.append(
+            const timer = setTimeout(() => {
 
-                createElement(
-                    "div",
-                    "stop-icon",
-                    restaurant ? "✓" : String(i + 1)
-                ),
+                script.remove();
+                reject(new Error("Scanner timed out"));
 
-                content,
+            }, 12000);
 
-                createElement(
-                    "span",
-                    "stop-status",
-                    restaurant ? "Collected" : "Pending"
-                )
+            script.onload = () => {
 
-            );
+                clearTimeout(timer);
 
-            panel.append(card);
+                if (typeof window.Html5Qrcode === "function") {
 
-        }
+                    resolve();
 
-        const actions = createElement("div", "mission-actions");
+                } else {
 
-        const manual = createElement(
-            "button",
-            "manual-code",
-            "Enter Station Code"
-        );
+                    reject(new Error("Scanner unavailable"));
 
-        manual.type = "button";
-        manual.disabled = count === TARGET;
+                }
 
-        manual.addEventListener("click", () => {
+            };
 
-            verifyCode(
-                prompt("Enter station code (e.g., F03)")
-            );
+            script.onerror = () => {
+
+                clearTimeout(timer);
+                script.remove();
+                reject(new Error("Scanner failed"));
+
+            };
+
+            document.head.append(script);
+
+        }).catch(error => {
+
+            scannerPromise = null;
+
+            throw error;
 
         });
 
-        const reset = createElement(
-            "button",
-            "secondary",
-            "New Mission"
-        );
-
-        reset.type = "button";
-
-        reset.addEventListener("click", () => {
-
-            if (
-                collected.length &&
-                !confirm(
-                    "Start a new mission? Your current progress will be reset."
-                )
-            ) return;
-
-            collected.length = 0;
-
-            saveProgress();
-
-            feedback("");
-
-            render();
-
-        });
-
-        actions.append(manual, reset);
-
-        panel.append(actions, createReward(count));
-
-        $("scanQRButton").disabled =
-            count === TARGET || Boolean(scanSession);
-
     }
 
-    function render() {
+    return scannerPromise;
 
-        updateHome();
-        renderMission();
-        updateMap();
-        renderList();
+}
 
-    }
+async function closeScanner(session, code = null) {
 
-    // CELEBRATION
+    if (!session || session.closing) return;
 
-    function celebrateOrder() {
-
-        if (
-            matchMedia("(prefers-reduced-motion: reduce)").matches
-        ) return;
-
-        const colors = [
-            "#c93630",
-            "#193c35",
-            "#ffd48c",
-            "#267768"
-        ];
-
-        for (let i = 0; i < 40; i++) {
-
-            const piece = createElement("div", "order-confetti");
-
-            piece.style.left = Math.random() * 100 + "vw";
-
-            piece.style.background = colors[i % colors.length];
-
-            piece.style.animationDelay = Math.random() + "s";
-
-            document.body.append(piece);
-
-            setTimeout(() => piece.remove(), 4000);
-
-        }
-
-    }
-
-    // QR CAMERA SCANNER
-
-    let scannerLibraryPromise = null;
-    let scanSession = null;
+    session.closing = true;
 
     const dialog = $("scannerDialog");
 
-    const scannerButton = $("scanQRButton");
+    if (dialog.open) dialog.close();
 
-    function loadScannerLibrary() {
+    try {
 
-        if (typeof window.Html5Qrcode === "function") {
-            return Promise.resolve();
-        }
+        if (session.starting) await session.starting;
 
-        if (!scannerLibraryPromise) {
+    } catch (_) {}
 
-            scannerLibraryPromise = new Promise((resolve, reject) => {
+    try {
 
-                const script = document.createElement("script");
+        if (session.scanner && session.scanner.isScanning) {
 
-                script.src = SCANNER_URL;
-                script.async = true;
-
-                const timer = setTimeout(() => {
-
-                    script.remove();
-
-                    reject(new Error("Scanner library timed out"));
-
-                }, 12000);
-
-                script.onload = () => {
-
-                    clearTimeout(timer);
-
-                    if (typeof window.Html5Qrcode === "function") {
-                        resolve();
-                    } else {
-                        reject(new Error("Scanner library unavailable"));
-                    }
-
-                };
-
-                script.onerror = () => {
-
-                    clearTimeout(timer);
-
-                    script.remove();
-
-                    reject(new Error("Scanner library failed to load"));
-
-                };
-
-                document.head.append(script);
-
-            }).catch(error => {
-
-                scannerLibraryPromise = null;
-
-                throw error;
-
-            });
+            await session.scanner.stop();
 
         }
 
-        return scannerLibraryPromise;
+    } catch (_) {}
+
+    try {
+
+        if (session.scanner) session.scanner.clear();
+
+    } catch (_) {}
+
+    if (scanSession === session) {
+
+        scanSession = null;
+
+        $("qrReader").replaceChildren();
+
+        $("scanQRButton").disabled =
+            collected.length === TARGET;
 
     }
 
-    async function closeScanner(session, code = null) {
+    if (code) verifyCode(code);
 
-        if (!session || session.closing) return;
+}
 
-        session.closing = true;
+async function startScanner() {
 
-        if (dialog.open) dialog.close();
+    if (scanSession || collected.length >= TARGET) return;
 
-        try {
+    const session = {
+        scanner: null,
+        starting: null,
+        closing: false
+    };
 
-            if (session.starting) await session.starting;
+    scanSession = session;
 
-        } catch (_) {}
+    feedback("");
 
-        try {
+    $("scanQRButton").disabled = true;
 
-            if (session.scanner && session.scanner.isScanning) {
-                await session.scanner.stop();
-            }
+    $("scanMessage").textContent =
+        "Loading camera scanner...";
 
-        } catch (_) {}
+    $("scannerDialog").showModal();
 
-        try {
+    try {
 
-            if (session.scanner) {
-                session.scanner.clear();
-            }
+        await loadScanner();
 
-        } catch (_) {}
+        if (session.closing || scanSession !== session) return;
 
-        if (scanSession === session) {
-
-            scanSession = null;
-
-            $("qrReader").replaceChildren();
-
-            scannerButton.disabled = collected.length === TARGET;
-
-        }
-
-        if (code) verifyCode(code);
-
-    }
-
-    async function startScanner() {
-
-        if (scanSession || collected.length >= TARGET) return;
-
-        const session = {
-            scanner: null,
-            starting: null,
-            closing: false
-        };
-
-        scanSession = session;
-
-        scannerButton.disabled = true;
-
-        feedback("");
+        session.scanner = new window.Html5Qrcode("qrReader");
 
         $("scanMessage").textContent =
-            "Loading camera scanner…";
+            "Allow camera access.";
 
-        dialog.showModal();
+        session.starting = session.scanner.start(
 
-        try {
+            { facingMode: "environment" },
 
-            await loadScannerLibrary();
+            {
+                fps: 10,
 
-            if (session.closing || scanSession !== session) return;
+                qrbox: (width, height) => {
 
-            session.scanner = new window.Html5Qrcode("qrReader");
+                    const size = Math.floor(
+                        Math.min(width, height) * .7
+                    );
+
+                    return {
+                        width: size,
+                        height: size
+                    };
+
+                }
+
+            },
+
+            decoded => {
+
+                if (session.closing || scanSession !== session) return;
+
+                const code = extractCode(decoded);
+
+                if (!code) {
+
+                    $("scanMessage").textContent =
+                        "Invalid QR code. Try another.";
+
+                    return;
+
+                }
+
+                void closeScanner(session, code);
+
+            },
+
+            () => {}
+
+        );
+
+        await session.starting;
+
+        if (!session.closing) {
 
             $("scanMessage").textContent =
-                "Allow camera access to scan.";
+                "Align the QR code inside the frame.";
 
-            session.starting = session.scanner.start(
+        }
 
-                { facingMode: "environment" },
+    } catch (_) {
 
-                {
-                    fps: 10,
+        if (!session.closing) {
 
-                    qrbox: (width, height) => {
-
-                        const size = Math.floor(
-                            Math.min(width, height) * .7
-                        );
-
-                        return {
-                            width: size,
-                            height: size
-                        };
-
-                    }
-                },
-
-                decoded => {
-
-                    if (
-                        session.closing ||
-                        scanSession !== session
-                    ) return;
-
-                    const code = extractCode(decoded);
-
-                    if (!code) {
-
-                        $("scanMessage").textContent =
-                            "Invalid station QR code. Try another.";
-
-                        return;
-
-                    }
-
-                    void closeScanner(session, code);
-
-                },
-
-                () => {}
-
-            );
-
-            await session.starting;
-
-            if (!session.closing) {
-
-                $("scanMessage").textContent =
-                    "Align the QR code inside the frame.";
-
-            }
-
-        } catch (_) {
-
-            if (!session.closing) {
-
-                $("scanMessage").textContent =
-                    "Camera unavailable. Cancel and use Enter Station Code instead.";
-
-            }
+            $("scanMessage").textContent =
+                "Camera unavailable. Use Enter Station Code instead.";
 
         }
 
     }
 
-    scannerButton.addEventListener("click", startScanner);
+}
 
-    $("closeScanner").addEventListener("click", () => {
+$("scanQRButton").addEventListener(
+    "click",
+    startScanner
+);
 
-        void closeScanner(scanSession);
+$("closeScanner").addEventListener("click", () => {
 
-    });
+    void closeScanner(scanSession);
 
-    dialog.addEventListener("cancel", event => {
+});
 
-        event.preventDefault();
+$("scannerDialog").addEventListener("cancel", event => {
 
-        void closeScanner(scanSession);
+    event.preventDefault();
 
-    });
+    void closeScanner(scanSession);
 
-    // INITIALIZE APP
+});
 
-    buildMap();
+/* INITIALIZE WEBSITE */
 
-    render();
+buildMap();
+render();
+openPage("missionPage");
 
-    openPage(activePage, false);
+const url = new URL(location.href);
 
-    const currentURL = new URL(location.href);
+if (url.searchParams.has("station")) {
 
-    if (currentURL.searchParams.has("station")) {
+    const code = url.searchParams.get("station");
 
-        const station = currentURL.searchParams.get("station");
+    url.searchParams.delete("station");
 
-        currentURL.searchParams.delete("station");
+    try {
 
-        try {
+        history.replaceState(null, "", url.href);
 
-            history.replaceState(null, "", currentURL.href);
+    } catch (_) {}
 
-        } catch (_) {}
+    verifyCode(code);
 
-        verifyCode(station);
-
-    }
+}
 
 })();
