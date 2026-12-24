@@ -54,7 +54,7 @@ function showRestaurant(restaurant, code) {
 
     const qr = document.createElement("img");
 
-    qr.src = "./QR/" + code + ".png";
+    qr.src = "./" + code + ".png";
     qr.alt = "QR Code " + code;
     qr.style.width = "200px";
     qr.style.maxWidth = "100%";
@@ -348,3 +348,40 @@ if (station) {
         behavior: "smooth"
     });
 }
+
+["food", "drinks", "dessert"].forEach(function(zone) {
+
+    const letters = {
+        food: "F",
+        drinks: "D",
+        dessert: "S"
+    };
+
+    document.querySelectorAll("." + zone + " .booth")
+    .forEach(function(booth, index) {
+
+        booth.onclick = function() {
+
+            const code = letters[zone] +
+                String(index + 1).padStart(2, "0");
+
+            const panel = document.getElementById("selectedRestaurant");
+
+            panel.textContent = booth.textContent;
+
+            const qr = document.createElement("img");
+
+            qr.src = "./" + code + ".png";
+            qr.style.width = "200px";
+            qr.style.display = "block";
+            qr.style.margin = "15px auto";
+
+            qr.onerror = function() {
+                qr.onerror = null;
+                qr.src = "./QR/" + code + ".png";
+            };
+
+            panel.appendChild(qr);
+        };
+    });
+});
