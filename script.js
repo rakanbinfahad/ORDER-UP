@@ -54,7 +54,7 @@ function showRestaurant(restaurant, code) {
 
     const qr = document.createElement("img");
 
-    qr.src = "./" + code + ".png";
+    qr.src = "./" + code + ".png"; = "./" + code + ".png"; = "./" + code + ".png";
     qr.alt = "QR Code " + code;
     qr.style.width = "200px";
     qr.style.maxWidth = "100%";
@@ -371,14 +371,14 @@ if (station) {
 
             const qr = document.createElement("img");
 
-            qr.src = "./" + code + ".png";
+            qr.src = "./" + code + ".png"; = "./" + code + ".png";
             qr.style.width = "200px";
             qr.style.display = "block";
             qr.style.margin = "15px auto";
 
             qr.onerror = function() {
                 qr.onerror = null;
-                qr.src = "./QR/" + code + ".png";
+                qr.src = "./" + code + ".png"; = "./QR/" + code + ".png";
             };
 
             panel.appendChild(qr);
