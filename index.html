@@ -1025,5 +1025,149 @@ body {
     updateHome();
 })();
 </script>
+    <style>
+.reward.reward-ticket {
+    background: #fff4d7 !important;
+    color: #193c35 !important;
+    border: 3px dashed #c93630;
+    border-radius: 16px;
+    padding: 25px 18px;
+    text-align: center;
+}
+
+.reward-ticket h2 {
+    color: #c93630;
+    margin: 10px 0;
+}
+
+.ticket-code {
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: 8px;
+    padding: 15px;
+    margin: 12px 0;
+    border: 2px dashed #193c35;
+    border-radius: 10px;
+}
+
+.ticket-copy {
+    background: #193c35 !important;
+    color: white !important;
+    padding: 12px 24px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+}
+
+.order-confetti {
+    position: fixed;
+    top: -20px;
+    width: 10px;
+    height: 14px;
+    pointer-events: none;
+    z-index: 9999;
+    animation: orderFall 2.5s linear forwards;
+}
+
+@keyframes orderFall {
+    to {
+        transform: translateY(110vh) rotate(720deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .order-confetti {
+        display: none;
+    }
+}
+</style>
+
+<script>
+(function () {
+    const panel = document.getElementById("missionBox");
+    if (!panel) return;
+
+    let celebrated = false;
+
+    function celebrateOrder() {
+        const colors = [
+            "#c93630", "#193c35",
+            "#ffd48c", "#267768"
+        ];
+
+        for (let i = 0; i < 40; i++) {
+            const piece = document.createElement("div");
+
+            piece.className = "order-confetti";
+            piece.style.left = Math.random() * 100 + "vw";
+            piece.style.background = colors[i % colors.length];
+            piece.style.animationDelay = Math.random() + "s";
+
+            document.body.appendChild(piece);
+
+            setTimeout(() => piece.remove(), 4000);
+        }
+    }
+
+    function updateRewardTicket() {
+        const reward = panel.querySelector(".reward");
+
+        if (!reward) return;
+
+        if (!reward.textContent.includes("ORDER COMPLETE!") &&
+            !reward.classList.contains("reward-ticket")) {
+            celebrated = false;
+            return;
+        }
+
+        if (reward.dataset.ticketReady) return;
+
+        reward.dataset.ticketReady = "true";
+        reward.classList.add("reward-ticket");
+
+        reward.innerHTML = `
+            <div>YDA FOOD FESTIVAL 6</div>
+
+            <h2>🎉 ORDER COMPLETE!</h2>
+
+            <p>3 / 3 Stops Completed</p>
+
+            <hr style="border:1px dashed #193c35">
+
+            <p>YOUR REWARD CODE</p>
+
+            <div class="ticket-code">YDA</div>
+
+            <button class="ticket-copy">COPY CODE</button>
+
+            <p>Demo Reward · Diner Edition</p>
+        `;
+
+        const copy = reward.querySelector(".ticket-copy");
+
+        copy.onclick = async function () {
+            try {
+                await navigator.clipboard.writeText("YDA");
+                copy.textContent = "✓ COPIED!";
+            } catch {
+                copy.textContent = "Code: YDA";
+            }
+        };
+
+        if (!celebrated) {
+            celebrateOrder();
+            celebrated = true;
+        }
+    }
+
+    new MutationObserver(updateRewardTicket)
+        .observe(panel, {
+            childList: true,
+            subtree: true
+        });
+
+    updateRewardTicket();
+})();
+</script>
 </body>
 </html>
