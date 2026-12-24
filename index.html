@@ -182,7 +182,7 @@ let mission = createMission();
 try {
 
     const saved = JSON.parse(
-        localStorage.getItem("orderUpMission")
+        localStorage.getItem("localStorage.getItem("orderUpFreeMissionV2")")
     );
 
     if (Array.isArray(saved) && saved.length === 3) {
@@ -195,10 +195,10 @@ function saveMission() {
 
     try {
 
-        localStorage.setItem(
-            "orderUpMission",
-            JSON.stringify(mission)
-        );
+      localStorage.setItem(
+    "orderUpFreeMissionV2",
+    JSON.stringify(mission)
+);
 
     } catch (error) {}
 }
