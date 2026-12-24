@@ -670,5 +670,170 @@ logoObserver.observe(document.body, {
 
 addRestaurantLogos();
 </script>
+    <style>
+#deliveryRoute {
+    pointer-events: none;
+    z-index: 1;
+}
+
+#courtyardPlan .route-stop {
+    border: 3px solid #ffcf40 !important;
+    box-shadow: 0 0 10px #ffcf40;
+}
+
+#courtyardPlan .route-stop::after {
+    content: attr(data-route-step);
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    background: #ffcf40;
+    color: #193c35;
+    border-radius: 50%;
+    width: 23px;
+    height: 23px;
+    display: grid;
+    place-items: center;
+    font-weight: bold;
+}
+
+#courtyardPlan .route-collected {
+    border-color: #29b765 !important;
+    box-shadow: 0 0 10px #29b765;
+}
+
+#courtyardPlan .route-collected::after {
+    content: "✓";
+    background: #29b765;
+    color: white;
+}
+
+#routeStatus {
+    background: #193c35;
+    color: white;
+    padding: 12px;
+    border-radius: 10px;
+    text-align: center;
+    margin-bottom: 12px;
+}
+</style>
+
+<script>
+(function () {
+    const routeMap = document.getElementById("courtyardPlan");
+    const missionPanel = document.getElementById("missionBox");
+
+    if (!routeMap || !missionPanel) return;
+
+    const route = document.createElement("canvas");
+    route.id = "deliveryRoute";
+    route.width = 1240;
+    route.height = 500;
+    route.setAttribute("aria-hidden", "true");
+    routeMap.appendChild(route);
+
+    const pen = route.getContext("2d");
+
+    const status = document.createElement("div");
+    status.id = "routeStatus";
+    routeMap.parentElement.before(status);
+
+    function updateDeliveryRoute() {
+        pen.clearRect(0, 0, 1240, 500);
+
+        const booths = Array.from(
+            routeMap.querySelectorAll(".site-booth")
+        );
+
+        booths.forEach(b => {
+            b.classList.remove("route-stop", "route-collected");
+            b.removeAttribute("data-route-step");
+        });
+
+        const cards = Array.from(
+            missionPanel.querySelectorAll(".mission-card")
+        );
+
+        let pending = [];
+        let completed = 0;
+
+        cards.forEach((card, index) => {
+            const code = card.textContent.match(/\b[FDS]\d{2}\b/);
+            if (!code) return;
+
+            const booth = booths.find(b =>
+                b.textContent.trim().startsWith(code[0])
+            );
+
+            if (!booth) return;
+
+            booth.classList.add("route-stop");
+            booth.dataset.routeStep = index + 1;
+
+            if (card.textContent.includes("Collected")) {
+                booth.classList.add("route-collected");
+                completed++;
+            } else {
+                pending.push({
+                    booth: booth,
+                    code: code[0]
+                });
+            }
+        });
+
+        status.textContent = pending.length
+            ? "🛵 Next Stop: " + pending[0].code +
+              " | " + completed + "/3 Completed"
+            : "🎉 ORDER COMPLETE!";
+
+        if (!pending.length) return;
+
+        pen.strokeStyle = "#1677d2";
+        pen.lineWidth = 5;
+        pen.lineCap = "round";
+        pen.lineJoin = "round";
+        pen.setLineDash([10, 7]);
+
+        const walkway = 292;
+        let currentX = 50;
+
+        pending.forEach(stop => {
+            const left = parseFloat(stop.booth.style.left);
+            const top = parseFloat(stop.booth.style.top);
+
+            const sideAccess = top === 90 || top === 395;
+            const x = sideAccess ? left - 5 : left + 50;
+
+            const y = sideAccess
+                ? top + 29
+                : top < walkway ? top + 58 : top;
+
+            pen.beginPath();
+            pen.moveTo(currentX, walkway);
+            pen.lineTo(x, walkway);
+            pen.lineTo(x, y);
+
+            if (sideAccess) pen.lineTo(left, y);
+
+            pen.stroke();
+            currentX = x;
+        });
+
+        pen.beginPath();
+        pen.moveTo(currentX, walkway);
+        pen.lineTo(1190, walkway);
+        pen.stroke();
+        pen.setLineDash([]);
+    }
+
+    const observer = new MutationObserver(updateDeliveryRoute);
+
+    observer.observe(missionPanel, {
+        childList: true,
+        subtree: true
+    });
+
+    updateDeliveryRoute();
+})();
+</script>
 </body>
 </html>
