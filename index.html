@@ -595,6 +595,80 @@ dessertBooths.forEach(function(button, index) {
 mapContainer.replaceChildren(plan);
 
 </script>
+<style>
+.site-booth.has-logo {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+}
 
+.booth-logo {
+    width: 75%;
+    max-width: 45px;
+    height: 40%;
+    max-height: 38px;
+    object-fit: contain;
+    border-radius: 5px;
+    background: white;
+    pointer-events: none;
+}
+</style>
+
+<script>
+function addRestaurantLogos() {
+    const logos = {
+        F03: "logo-F03.png",
+        F04: "logo-F04.png",
+        F05: "logo-F05.png",
+        F07: "logo-F07.png",
+        F09: "logo-F09.png",
+        F10: "logo-F10.png",
+        F12: "logo-F12.jpg",
+        F14: "logo-F14.png",
+        F19: "logo-F19.png",
+        F20: "logo-F20.jpg",
+        D01: "logo-D01.png",
+        D02: "logo-D02.png",
+        D05: "logo-D05.png",
+        D07: "logo-D07.png",
+        D08: "logo-D08.png",
+        D09: "logo-D09.png",
+        D12: "logo-D12.png",
+        S01: "logo-S01.jpg"
+    };
+
+    document.querySelectorAll(".site-booth").forEach(booth => {
+        const match = booth.textContent.match(/\b[FDS]\d{2}\b/);
+
+        if (!match || !logos[match[0]]) return;
+        if (booth.querySelector(".booth-logo")) return;
+        if (booth.dataset.logoFailed) return;
+
+        const img = document.createElement("img");
+        img.src = "./" + logos[match[0]];
+        img.className = "booth-logo";
+        img.alt = "";
+
+        img.onerror = () => {
+            booth.dataset.logoFailed = "true";
+            img.remove();
+            booth.classList.remove("has-logo");
+        };
+
+        booth.classList.add("has-logo");
+        booth.prepend(img);
+    });
+}
+
+const logoObserver = new MutationObserver(addRestaurantLogos);
+logoObserver.observe(document.body, {
+    childList: true,
+    subtree: true
+});
+
+addRestaurantLogos();
+</script>
 </body>
 </html>
