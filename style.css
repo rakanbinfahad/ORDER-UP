@@ -1,340 +1,43 @@
+#courtyardPlan .site-booth.drinks { background: var(--teal); }
+#courtyardPlan .site-booth.dessert { background: #996010; }
+.booth-logo { width: 45px; max-width: 75%; height: 20px; object-fit: contain; border-radius: 4px; background: white; pointer-events: none; }
+.booth-code { font-size: 9px; opacity: .9; }
+#courtyardPlan .route-collected { border: 3px solid #55e48c; box-shadow: 0 0 10px #29b765; }
+#courtyardPlan .route-collected::after { content: "✓"; position: absolute; top: -5px; right: -4px; background: #29b765; color: white; border-radius: 50%; width: 20px; height: 20px; display: grid; place-items: center; font-weight: 900; }
+.restaurant-detail { margin-top: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; text-align: center; }
+.restaurant-detail h3 { margin: 0 0 4px; }
+.restaurant-detail img { width: 200px; max-width: 100%; display: block; margin: 12px auto; }
+.restaurant-detail p { margin: 6px 0; font-size: 14px; }
+.zone-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+.zone-tabs button { padding: 12px 10px; flex: 1; background: #eee8d8; font-size: 14px; }
+.zone-tabs button.active { background: var(--green); color: #fff; }
+.restaurant-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #f8f3e9; padding: 13px; margin: 6px 0; text-align: left; }
+.restaurant-row .row-code { color: var(--muted); font-size: 12px; font-weight: 400; white-space: nowrap; }
+.restaurant-row .row-collected { color: #185939; }
+.bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000;
+    display: flex; justify-content: space-around; gap: 6px; background: #fffaf0;
+    border-top: 1px solid var(--line); border-radius: 20px 20px 0 0;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 20px #00000015;
+}
+.bottom-nav button { max-width: 260px; flex: 1; background: transparent; color: var(--muted); padding: 8px; font-size: 13px; }
+.bottom-nav button span { display: block; font-size: 24px; margin-bottom: 4px; }
+.bottom-nav button.active { background: var(--green); color: #fff; }
 
-* {
-    box-sizing: border-box;
+#scannerDialog { width: min(92%, 420px); max-height: 90vh; overflow: auto; padding: 20px; border: none; border-radius: 20px; background: #fff4df; color: var(--green); text-align: center; }
+#scannerDialog::backdrop { background: #000000ad; }
+#scannerDialog h2 { margin: 0 0 14px; }
+#qrReader { width: 100%; min-height: 140px; overflow: hidden; border-radius: 12px; background: var(--green); }
+#qrReader video { max-width: 100%; }
+#scanMessage { font-size: 14px; line-height: 1.5; }
+#closeScanner { background: var(--red); color: #fff; }
+@media (max-width: 380px) {
+    .page { padding: 14px; }
+    .stop-status { font-size: 11px; }
+    .mission-card { gap: 8px; padding: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+    .order-confetti { display: none; }
 }
 
-body {
-    margin: 0;
-    padding: 20px;
-    font-family: Arial, sans-serif;
-    background: #faf4e5;
-    color: #193c35;
-    text-align: center;
-}
-
-header {
-    background: #193c35;
-    color: white;
-    padding: 35px 20px;
-    border-radius: 25px;
-    border-top: 8px solid #d94235;
-    max-width: 1100px;
-    margin: auto;
-}
-
-h1 {
-    font-size: clamp(40px, 7vw, 65px);
-    color: #ffd38e;
-    font-weight: 900;
-    font-style: italic;
-    margin: 0;
-}
-
-header h2 {
-    color: white;
-    font-size: 23px;
-}
-
-section {
-    max-width: 1100px;
-    margin: 22px auto;
-    padding: 22px;
-    border-radius: 20px;
-    background: #fffdf7;
-    border: 1px solid #e8dfcc;
-    box-shadow: 0 4px 12px #00000008;
-}
-
-h2 {
-    font-size: 25px;
-}
-
-button {
-    border: none;
-    border-radius: 12px;
-    padding: 14px 20px;
-    margin: 5px;
-    background: #d94235;
-    color: white;
-    font-size: 15px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-button:hover {
-    opacity: 0.85;
-    transform: translateY(-2px);
-}
-
-#festivalMap {
-    background: #e8dfcb;
-    padding: 14px;
-    border-radius: 16px;
-}
-
-.map-zone {
-    padding: 12px;
-    border-radius: 12px;
-    margin: 8px 0;
-}
-
-.food {
-    background: #f5c6bd;
-}
-
-.drinks {
-    background: #c3e2d7;
-}
-
-.dessert {
-    background: #f5dba9;
-}
-
-.booths {
-    display: grid;
-    gap: 6px;
-}
-
-.food .booths {
-    grid-template-columns: repeat(10, 1fr);
-}
-
-.drinks .booths {
-    grid-template-columns: repeat(6, 1fr);
-}
-
-.dessert .booths {
-    grid-template-columns: repeat(2, 1fr);
-}
-
-.booth {
-    padding: 8px 5px;
-    min-height: 75px;
-    min-width: 0;
-    margin: 0;
-    font-size: 12px;
-    overflow-wrap: anywhere;
-}
-
-.food .booth,
-[data-zone="food"] {
-    background: #c93630;
-}
-
-.drinks .booth,
-[data-zone="drinks"] {
-    background: #267768;
-}
-
-.dessert .booth,
-[data-zone="dessert"] {
-    background: #996010;
-}
-
-.bottom-zones {
-    display: grid;
-    grid-template-columns: 3fr 1fr;
-    gap: 10px;
-}
-
-.walkway {
-    background: #fff7e6;
-    padding: 22px 8px;
-    border: 2px dashed #ac9b7b;
-    border-radius: 10px;
-    font-weight: bold;
-}
-
-#selectedRestaurant {
-    background: #f3ebdc;
-    margin-top: 15px;
-    padding: 18px;
-    border-radius: 15px;
-}
-
-#selectedRestaurant img {
-    background: white;
-    border: 8px solid white;
-    border-radius: 12px;
-}
-
-#missionBox {
-    max-width: 600px;
-    margin: auto;
-}
-
-progress {
-    width: 100%;
-    height: 20px;
-    accent-color: #267768;
-}
-
-.mission-card {
-    background: #f8f0df;
-    padding: 16px;
-    border-radius: 14px;
-    border-left: 5px solid #267768;
-    margin: 12px 0;
-    text-align: left;
-}
-
-.reward {
-    background: #193c35;
-    color: white;
-    border-radius: 18px;
-    padding: 22px;
-    margin: 20px 0;
-}
-
-.reward h3 {
-    color: #ffd38e;
-    font-size: 35px;
-    letter-spacing: 5px;
-}
-
-#restaurantList p {
-    background: #f8f0df;
-    padding: 14px;
-    border-radius: 10px;
-    max-width: 600px;
-    margin: 8px auto;
-}
-
-@media (max-width: 700px) {
-
-    body {
-        padding: 10px;
-    }
-
-    section {
-        padding: 12px;
-    }
-
-    .food .booths {
-        grid-template-columns: repeat(4, 1fr);
-    }
-
-    .drinks .booths {
-        grid-template-columns: repeat(3, 1fr);
-    }
-
-    .bottom-zones {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* Festival courtyard map */
-
-#festivalMap {
-    overflow-x: auto;
-    background: #e7dcc3;
-    border: 2px solid #c5b79c;
-    padding: 16px;
-    border-radius: 18px;
-}
-
-#festivalMap > .map-zone,
-#festivalMap > .walkway,
-#festivalMap > .bottom-zones {
-    min-width: 950px;
-}
-
-#festivalMap .food .booths {
-    grid-template-columns: repeat(10, 1fr);
-}
-
-#festivalMap .drinks .booths {
-    grid-template-columns: repeat(6, 1fr);
-}
-
-#festivalMap .dessert .booths {
-    grid-template-columns: repeat(2, 1fr);
-}
-
-#festivalMap .map-zone {
-    border: 2px solid #c5b79c;
-    padding: 12px;
-    border-radius: 8px;
-}
-
-#festivalMap .booth {
-    min-height: 75px;
-    border-radius: 5px;
-    font-size: 13px;
-    border: 2px solid white;
-    box-shadow: 0 3px 0 #00000015;
-}
-
-#festivalMap .booths {
-    gap: 14px 6px;
-}
-
-#festivalMap .food::before {
-    content: "";
-    display: block;
-    height: 26px;
-    background: repeating-linear-gradient(
-        90deg,
-        #fff9eb 0px,
-        #fff9eb 20px,
-        #c93630 20px,
-        #c93630 40px
-    );
-    border-radius: 5px;
-}
-
-#festivalMap .walkway {
-    background: #fff8e9;
-    border: 2px dashed #aa997a;
-    padding: 35px 15px;
-    margin: 15px 0;
-}
-
-#festivalMap .bottom-zones {
-    grid-template-columns: 3fr 1fr;
-}
-
-.food .booths {
-    counter-reset: foodBooth;
-}
-
-.food .booth::before {
-    counter-increment: foodBooth;
-    content: "F" counter(foodBooth, decimal-leading-zero);
-}
-
-.drinks .booths {
-    counter-reset: drinkBooth;
-}
-
-.drinks .booth::before {
-    counter-increment: drinkBooth;
-    content: "D" counter(drinkBooth, decimal-leading-zero);
-}
-
-.dessert .booths {
-    counter-reset: dessertBooth;
-}
-
-.dessert .booth::before {
-    counter-increment: dessertBooth;
-    content: "S" counter(dessertBooth, decimal-leading-zero);
-}
-
-.booth::before {
-    display: block;
-    font-size: 11px;
-    margin-bottom: 6px;
-    opacity: 0.85;
-}
-
-@media (max-width: 700px) {
-    #festivalMap::before {
-        content: "Swipe to explore the map";
-        display: block;
-        text-align: left;
-        font-size: 13px;
-        margin-bottom: 12px;
-    }
-}
