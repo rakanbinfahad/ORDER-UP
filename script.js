@@ -35,8 +35,46 @@ const selectedRestaurant = document.getElementById("selectedRestaurant");
 const missionBox = document.getElementById("missionBox");
 
 function getCode(zone, index) {
+
     return prefixes[zone] +
         String(index + 1).padStart(2, "0");
+}
+
+// Show restaurant QR
+
+function showRestaurant(restaurant, code) {
+
+    selectedRestaurant.innerHTML = "";
+
+    const name = document.createElement("h3");
+    name.textContent = restaurant;
+
+    const number = document.createElement("p");
+    number.textContent = "Booth " + code;
+
+    const qr = document.createElement("img");
+
+    qr.src = "./QR/" + code + ".png";
+    qr.alt = "QR Code " + code;
+    qr.style.width = "200px";
+    qr.style.maxWidth = "100%";
+    qr.style.display = "block";
+    qr.style.margin = "15px auto";
+
+    qr.onerror = function() {
+
+        const message = document.createElement("p");
+        message.textContent = "QR image not found. Check the QR folder.";
+        selectedRestaurant.appendChild(message);
+    };
+
+    const instruction = document.createElement("p");
+    instruction.textContent = "Scan QR Code — Demo";
+
+    selectedRestaurant.appendChild(name);
+    selectedRestaurant.appendChild(number);
+    selectedRestaurant.appendChild(qr);
+    selectedRestaurant.appendChild(instruction);
 }
 
 // Festival map
@@ -61,9 +99,10 @@ function createZone(zone, title) {
 
         booth.onclick = function() {
 
-            selectedRestaurant.textContent =
-                restaurant + " | Booth " +
-                getCode(zone, index);
+            showRestaurant(
+                restaurant,
+                getCode(zone, index)
+            );
         };
 
         booths.appendChild(booth);
@@ -98,7 +137,7 @@ bottomZones.appendChild(
 
 festivalMap.appendChild(bottomZones);
 
-// Restaurant list
+// Restaurants list
 
 document.querySelectorAll("[data-zone]")
 .forEach(function(button) {
@@ -106,12 +145,14 @@ document.querySelectorAll("[data-zone]")
     button.onclick = function() {
 
         const zone = button.dataset.zone;
+
         restaurantList.innerHTML = "";
 
         zones[zone].forEach(function(restaurant) {
 
             const item = document.createElement("p");
             item.textContent = restaurant;
+
             restaurantList.appendChild(item);
         });
     };
@@ -160,22 +201,22 @@ try {
 function saveMission() {
 
     try {
-
         localStorage.setItem(
             "orderUpMission",
             JSON.stringify(mission)
         );
-
     } catch (error) {
         console.log("Storage unavailable");
     }
 }
 
-// Verify station code
+// Verify QR or station code
 
-function verifyCode() {
+function verifyCode(rawCode) {
 
-    const input = prompt("Enter station code:");
+    const input = typeof rawCode === "string"
+        ? rawCode
+        : prompt("Enter station code:");
 
     if (!input) return;
 
@@ -186,12 +227,16 @@ function verifyCode() {
     });
 
     if (!stop) {
+
         alert("This station is not part of your mission.");
+
         return;
     }
 
     if (stop.completed) {
+
         alert("Already collected!");
+
         return;
     }
 
@@ -199,9 +244,11 @@ function verifyCode() {
 
     saveMission();
     renderMission();
+
+    alert("Pickup completed!");
 }
 
-// Mission interface
+// Delivery mission
 
 function renderMission() {
 
@@ -233,7 +280,10 @@ function renderMission() {
 
     const scanButton = document.createElement("button");
     scanButton.textContent = "Enter Station Code";
-    scanButton.onclick = verifyCode;
+
+    scanButton.onclick = function() {
+        verifyCode();
+    };
 
     missionBox.appendChild(scanButton);
 
@@ -246,6 +296,7 @@ function renderMission() {
             <h2>🎉 ORDER COMPLETE!</h2>
             <p>Reward Unlocked</p>
             <h3>YDA</h3>
+            <p>Demo Reward</p>
         `;
 
     } else {
@@ -274,3 +325,26 @@ function renderMission() {
 
 saveMission();
 renderMission();
+
+// Handle scanned QR links
+
+const url = new URL(window.location.href);
+
+const station = url.searchParams.get("station");
+
+if (station) {
+
+    url.searchParams.delete("station");
+
+    try {
+        window.history.replaceState({}, "", url.href);
+    } catch (error) {
+        console.log("URL update unavailable");
+    }
+
+    verifyCode(station);
+
+    missionBox.scrollIntoView({
+        behavior: "smooth"
+    });
+}
