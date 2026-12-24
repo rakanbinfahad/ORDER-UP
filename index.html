@@ -835,5 +835,195 @@ addRestaurantLogos();
     updateDeliveryRoute();
 })();
 </script>
+    <style>
+header.order-home {
+    position: relative;
+    overflow: hidden;
+    background: #193c35;
+    color: #fff9e9;
+    padding: 28px 20px 22px;
+    border-radius: 22px;
+    border-top: 5px solid #c93630;
+}
+
+header.order-home::before {
+    content: "";
+    display: block;
+    height: 12px;
+    margin: -10px -20px 20px;
+    background: conic-gradient(
+        #c93630 25%, #fff9e9 0 50%,
+        #c93630 0 75%, #fff9e9 0
+    ) 0 0 / 24px 24px;
+}
+
+header.order-home h1 {
+    color: #ffd48c;
+    font-size: clamp(38px, 8vw, 64px);
+    font-weight: 900;
+    margin: 10px 0;
+}
+
+header.order-home h2 {
+    color: white;
+    font-size: 18px;
+}
+
+.order-start {
+    display: block;
+    width: 100%;
+    max-width: 330px;
+    margin: 20px auto;
+    padding: 16px;
+    border: none;
+    border-radius: 12px;
+    background: #ffd48c !important;
+    color: #193c35 !important;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+}
+
+.hero-mission {
+    background: #ffffff12;
+    border: 1px solid #ffffff25;
+    padding: 15px;
+    border-radius: 14px;
+    text-align: left;
+}
+
+.hero-mission-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+}
+
+.hero-bar {
+    height: 10px;
+    background: #ffffff25;
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 12px 0;
+}
+
+#heroFill {
+    height: 100%;
+    width: 0;
+    background: #ffd48c;
+    border-radius: 20px;
+    transition: width .4s ease;
+}
+
+.bottom-nav {
+    background: #fffaf0 !important;
+    box-shadow: 0 -4px 20px #00000015;
+    border-radius: 20px 20px 0 0;
+}
+
+.bottom-nav button {
+    border-radius: 12px;
+    font-weight: bold;
+}
+
+.bottom-nav button.active {
+    background: #193c35 !important;
+    color: white !important;
+}
+
+body {
+    padding-bottom: 100px;
+}
+</style>
+
+<script>
+(function () {
+    const home = document.querySelector("header");
+    const panel = document.getElementById("missionBox");
+
+    if (!home || !panel) return;
+
+    home.classList.add("order-home");
+
+    home.insertAdjacentHTML("beforeend", `
+        <button class="order-start" id="startOrder">
+            START YOUR ORDER →
+        </button>
+
+        <div class="hero-mission">
+            <div class="hero-mission-row">
+                <strong>🛵 YOUR DELIVERY</strong>
+                <strong id="heroPercent">0%</strong>
+            </div>
+
+            <div class="hero-bar">
+                <div id="heroFill"></div>
+            </div>
+
+            <div class="hero-mission-row">
+                <span id="heroStops">0 / 3 Stops</span>
+                <span id="heroNext">Ready to start</span>
+            </div>
+        </div>
+    `);
+
+    const start = document.getElementById("startOrder");
+
+    start.onclick = function () {
+        const cards = [...panel.querySelectorAll(".mission-card")];
+
+        const complete = cards.length > 0 &&
+            cards.every(card => card.textContent.includes("Collected"));
+
+        const tab = [...document.querySelectorAll(".bottom-nav button")]
+            .find(b => b.textContent.includes(complete ? "Mission" : "Map"));
+
+        if (tab) tab.click();
+    };
+
+    function updateHome() {
+        const cards = [...panel.querySelectorAll(".mission-card")];
+
+        const done = cards.filter(c =>
+            c.textContent.includes("Collected")
+        ).length;
+
+        const total = cards.length || 3;
+
+        const percent = Math.round(done / total * 100);
+
+        document.getElementById("heroPercent").textContent =
+            percent + "%";
+
+        document.getElementById("heroFill").style.width =
+            percent + "%";
+
+        document.getElementById("heroStops").textContent =
+            done + " / " + total + " Stops";
+
+        const next = cards.find(c =>
+            !c.textContent.includes("Collected")
+        );
+
+        document.getElementById("heroNext").textContent =
+            next ? next.querySelector("h3").textContent
+                 : "ORDER COMPLETE!";
+
+        start.textContent = done === total
+            ? "VIEW YOUR REWARD →"
+            : done > 0
+                ? "CONTINUE YOUR ORDER →"
+                : "START YOUR ORDER →";
+    }
+
+    new MutationObserver(updateHome).observe(panel, {
+        childList: true,
+        subtree: true
+    });
+
+    updateHome();
+})();
+</script>
 </body>
 </html>
