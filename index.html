@@ -404,5 +404,197 @@ openPage(1, false);
 
 </script>
 
+<style>
+
+#festivalMap {
+    overflow-x: auto;
+    background: #e9dec6;
+    padding: 10px;
+}
+
+#courtyardPlan {
+    position: relative;
+    width: 1240px;
+    height: 500px;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+#courtyardPlan canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+#courtyardPlan .site-booth {
+    position: absolute;
+    width: 100px;
+    height: 58px;
+    margin: 0;
+    padding: 4px;
+    border: 2px solid white;
+    border-radius: 5px;
+    font-size: 12px;
+    box-shadow: 0 3px 0 #00000030;
+    z-index: 2;
+}
+
+#courtyardPlan .site-booth.food {
+    background: #c93630;
+}
+
+#courtyardPlan .site-booth.drinks {
+    background: #267768;
+}
+
+#courtyardPlan .site-booth.dessert {
+    background: #996010;
+}
+
+</style>
+
+<script>
+
+const mapContainer = document.getElementById("festivalMap");
+
+const foodBooths = Array.from(
+    mapContainer.querySelectorAll(".food .booth")
+);
+
+const drinkBooths = Array.from(
+    mapContainer.querySelectorAll(".drinks .booth")
+);
+
+const dessertBooths = Array.from(
+    mapContainer.querySelectorAll(".dessert .booth")
+);
+
+const plan = document.createElement("div");
+plan.id = "courtyardPlan";
+
+const canvas = document.createElement("canvas");
+canvas.width = 1240;
+canvas.height = 500;
+
+plan.appendChild(canvas);
+
+const ctx = canvas.getContext("2d");
+
+// Courtyard ground
+
+ctx.fillStyle = "#eadcc2";
+ctx.fillRect(0, 0, 1240, 500);
+
+// Upper shaded walkway
+
+ctx.fillStyle = "#b8aa8d";
+ctx.fillRect(15, 15, 1210, 65);
+
+for (let x = 20; x < 1210; x += 55) {
+
+    ctx.fillStyle = "#fff9e9";
+
+    ctx.beginPath();
+    ctx.moveTo(x, 20);
+    ctx.lineTo(x + 52, 20);
+    ctx.lineTo(x + 26, 75);
+    ctx.closePath();
+    ctx.fill();
+}
+
+// Main pedestrian walkway
+
+ctx.fillStyle = "#fff7e8";
+ctx.fillRect(15, 230, 1210, 85);
+
+ctx.strokeStyle = "#d94235";
+ctx.lineWidth = 5;
+ctx.setLineDash([12, 10]);
+
+ctx.beginPath();
+ctx.moveTo(50, 272);
+ctx.lineTo(1190, 272);
+ctx.stroke();
+
+ctx.setLineDash([]);
+
+ctx.fillStyle = "#193c35";
+ctx.font = "bold 16px Arial";
+
+ctx.fillText("ENTRANCE", 25, 250);
+ctx.fillText("MAIN WALKWAY", 545, 250);
+ctx.fillText("FINISH", 1150, 250);
+
+// Landscaped areas
+
+function drawTree(x, y) {
+
+    ctx.fillStyle = "#69875c";
+
+    ctx.beginPath();
+    ctx.arc(x, y, 17, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#9fb58a";
+
+    ctx.beginPath();
+    ctx.arc(x - 5, y - 5, 10, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+for (let x = 40; x < 1200; x += 90) {
+    drawTree(x, 478);
+}
+
+// Booth positions
+
+function placeBooth(button, zone, x, y, code) {
+
+    button.classList.add("site-booth", zone);
+    button.style.left = x + "px";
+    button.style.top = y + "px";
+
+    button.textContent = code + " · " + button.textContent;
+
+    plan.appendChild(button);
+}
+
+foodBooths.forEach(function(button, index) {
+
+    placeBooth(
+        button,
+        "food",
+        80 + (index % 10) * 110,
+        90 + Math.floor(index / 10) * 70,
+        "F" + String(index + 1).padStart(2, "0")
+    );
+});
+
+drinkBooths.forEach(function(button, index) {
+
+    placeBooth(
+        button,
+        "drinks",
+        80 + (index % 6) * 110,
+        325 + Math.floor(index / 6) * 70,
+        "D" + String(index + 1).padStart(2, "0")
+    );
+});
+
+dessertBooths.forEach(function(button, index) {
+
+    placeBooth(
+        button,
+        "dessert",
+        950 + index * 110,
+        370,
+        "S" + String(index + 1).padStart(2, "0")
+    );
+});
+
+mapContainer.replaceChildren(plan);
+
+</script>
+
 </body>
 </html>
