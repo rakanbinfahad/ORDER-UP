@@ -223,3 +223,118 @@ progress {
         grid-template-columns: 1fr;
     }
 }
+
+/* Festival courtyard map */
+
+#festivalMap {
+    overflow-x: auto;
+    background: #e7dcc3;
+    border: 2px solid #c5b79c;
+    padding: 16px;
+    border-radius: 18px;
+}
+
+#festivalMap > .map-zone,
+#festivalMap > .walkway,
+#festivalMap > .bottom-zones {
+    min-width: 950px;
+}
+
+#festivalMap .food .booths {
+    grid-template-columns: repeat(10, 1fr);
+}
+
+#festivalMap .drinks .booths {
+    grid-template-columns: repeat(6, 1fr);
+}
+
+#festivalMap .dessert .booths {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+#festivalMap .map-zone {
+    border: 2px solid #c5b79c;
+    padding: 12px;
+    border-radius: 8px;
+}
+
+#festivalMap .booth {
+    min-height: 75px;
+    border-radius: 5px;
+    font-size: 13px;
+    border: 2px solid white;
+    box-shadow: 0 3px 0 #00000015;
+}
+
+#festivalMap .booths {
+    gap: 14px 6px;
+}
+
+#festivalMap .food::before {
+    content: "";
+    display: block;
+    height: 26px;
+    background: repeating-linear-gradient(
+        90deg,
+        #fff9eb 0px,
+        #fff9eb 20px,
+        #c93630 20px,
+        #c93630 40px
+    );
+    border-radius: 5px;
+}
+
+#festivalMap .walkway {
+    background: #fff8e9;
+    border: 2px dashed #aa997a;
+    padding: 35px 15px;
+    margin: 15px 0;
+}
+
+#festivalMap .bottom-zones {
+    grid-template-columns: 3fr 1fr;
+}
+
+.food .booths {
+    counter-reset: foodBooth;
+}
+
+.food .booth::before {
+    counter-increment: foodBooth;
+    content: "F" counter(foodBooth, decimal-leading-zero);
+}
+
+.drinks .booths {
+    counter-reset: drinkBooth;
+}
+
+.drinks .booth::before {
+    counter-increment: drinkBooth;
+    content: "D" counter(drinkBooth, decimal-leading-zero);
+}
+
+.dessert .booths {
+    counter-reset: dessertBooth;
+}
+
+.dessert .booth::before {
+    counter-increment: dessertBooth;
+    content: "S" counter(dessertBooth, decimal-leading-zero);
+}
+
+.booth::before {
+    display: block;
+    font-size: 11px;
+    margin-bottom: 6px;
+    opacity: 0.85;
+}
+
+@media (max-width: 700px) {
+    #festivalMap::before {
+        content: "Swipe to explore the map";
+        display: block;
+        text-align: left;
+        font-size: 13px;
+        margin-bottom: 12px;
+    }
+}
