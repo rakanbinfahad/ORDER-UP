@@ -306,5 +306,103 @@ if (station) {
 
 </script>
 
+<style>
+
+body {
+    padding-bottom: 100px;
+}
+
+body > section[hidden] {
+    display: none !important;
+}
+
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fffdf7;
+    display: flex;
+    justify-content: space-around;
+    padding: 8px 5px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid #ddd4c0;
+    box-shadow: 0 -4px 15px #00000010;
+    z-index: 1000;
+}
+
+.bottom-nav button {
+    flex: 1;
+    background: transparent;
+    color: #64716b;
+    border-radius: 12px;
+    padding: 8px;
+    font-size: 13px;
+}
+
+.bottom-nav button span {
+    display: block;
+    font-size: 24px;
+    margin-bottom: 4px;
+}
+
+.bottom-nav button.active {
+    background: #e1eee4;
+    color: #193c35;
+}
+
+</style>
+
+<script>
+
+const appPages = document.querySelectorAll("body > section");
+
+const navigation = document.createElement("nav");
+navigation.className = "bottom-nav";
+
+const tabs = [
+    {title: "Map", icon: "🗺️", page: 0},
+    {title: "Mission", icon: "🛵", page: 1},
+    {title: "Restaurants", icon: "🍔", page: 2}
+];
+
+function openPage(index, scroll = true) {
+
+    appPages.forEach(function(page, i) {
+        page.hidden = i !== index;
+    });
+
+    navigation.querySelectorAll("button")
+        .forEach(function(button, i) {
+            button.classList.toggle("active", i === index);
+        });
+
+    if (scroll) {
+        window.scrollTo(0, 0);
+    }
+}
+
+tabs.forEach(function(tab) {
+
+    const button = document.createElement("button");
+
+    button.innerHTML = `
+        <span>${tab.icon}</span>
+        ${tab.title}
+    `;
+
+    button.onclick = function() {
+        openPage(tab.page);
+    };
+
+    navigation.appendChild(button);
+});
+
+document.body.appendChild(navigation);
+
+openPage(1, false);
+
+</script>
+
 </body>
 </html>
