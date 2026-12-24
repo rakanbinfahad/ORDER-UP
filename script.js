@@ -29,16 +29,29 @@ const prefixes = {
     dessert: "S"
 };
 
+const TARGET = 3;
+
 const festivalMap = document.getElementById("festivalMap");
 const restaurantList = document.getElementById("restaurantList");
 const selectedRestaurant = document.getElementById("selectedRestaurant");
 const missionBox = document.getElementById("missionBox");
 
 function getCode(zone, index) {
-
     return prefixes[zone] +
         String(index + 1).padStart(2, "0");
 }
+
+// All participating restaurants
+
+const allRestaurants = Object.keys(zones).flatMap(function(zone) {
+    return zones[zone].map(function(name, index) {
+        return {
+            name: name,
+            zone: zone,
+            code: getCode(zone, index)
+        };
+    });
+});
 
 // Show restaurant QR
 
@@ -54,7 +67,7 @@ function showRestaurant(restaurant, code) {
 
     const qr = document.createElement("img");
 
-    qr.src = "./" + code + ".png"; = "./" + code + ".png"; = "./" + code + ".png";
+    qr.src = "./" + code + ".png";
     qr.alt = "QR Code " + code;
     qr.style.width = "200px";
     qr.style.maxWidth = "100%";
@@ -62,10 +75,8 @@ function showRestaurant(restaurant, code) {
     qr.style.margin = "15px auto";
 
     qr.onerror = function() {
-
-        const message = document.createElement("p");
-        message.textContent = "QR image not found. Check the QR folder.";
-        selectedRestaurant.appendChild(message);
+        qr.onerror = null;
+        qr.src = "./QR/" + code + ".png";
     };
 
     const instruction = document.createElement("p");
@@ -98,7 +109,6 @@ function createZone(zone, title) {
         booth.textContent = restaurant;
 
         booth.onclick = function() {
-
             showRestaurant(
                 restaurant,
                 getCode(zone, index)
@@ -148,49 +158,49 @@ document.querySelectorAll("[data-zone]")
 
         restaurantList.innerHTML = "";
 
-        zones[zone].forEach(function(restaurant) {
+        zones[zone].forEach(function(restaurant, index) {
 
             const item = document.createElement("p");
             item.textContent = restaurant;
+            item.style.cursor = "pointer";
+
+            item.onclick = function() {
+                showRestaurant(
+                    restaurant,
+                    getCode(zone, index)
+                );
+            };
 
             restaurantList.appendChild(item);
         });
     };
 });
 
-// Random mission
+// Free choice mission
 
-function createMission() {
+let mission = [];
 
-    return Object.keys(zones).map(function(zone) {
-
-        const index = Math.floor(
-            Math.random() * zones[zone].length
-        );
-
-        return {
-            name: zones[zone][index],
-            zone: zone,
-            code: getCode(zone, index),
-            completed: false
-        };
-    });
-}
-
-// Save progress
-
-let mission = createMission();
+const STORAGE_KEY = "orderUpFreeMissionV1";
 
 try {
 
-    const saved = localStorage.getItem("orderUpMission");
+    const saved = localStorage.getItem(STORAGE_KEY);
 
     if (saved) {
 
         const parsed = JSON.parse(saved);
 
-        if (Array.isArray(parsed) && parsed.length === 3) {
-            mission = parsed;
+        if (Array.isArray(parsed)) {
+
+            const codes = new Set(
+                parsed.map(function(item) {
+                    return item.code;
+                })
+            );
+
+            mission = allRestaurants.filter(function(item) {
+                return codes.has(item.code);
+            }).slice(0, TARGET);
         }
     }
 
@@ -198,19 +208,23 @@ try {
     console.log("Starting new mission");
 }
 
+// Save progress
+
 function saveMission() {
 
     try {
+
         localStorage.setItem(
-            "orderUpMission",
+            STORAGE_KEY,
             JSON.stringify(mission)
         );
+
     } catch (error) {
         console.log("Storage unavailable");
     }
 }
 
-// Verify QR or station code
+// Verify any participating restaurant
 
 function verifyCode(rawCode) {
 
@@ -220,48 +234,73 @@ function verifyCode(rawCode) {
 
     if (!input) return;
 
-    const code = input.trim().toUpperCase();
+    let code = input.trim();
 
-    const stop = mission.find(function(item) {
+    try {
+
+        const scannedUrl = new URL(code);
+
+        code = scannedUrl.searchParams.get("station") || code;
+
+    } catch (error) {
+        // Input is a station code
+    }
+
+    code = code.trim().toUpperCase();
+
+    const restaurant = allRestaurants.find(function(item) {
         return item.code === code;
     });
 
-    if (!stop) {
-
-        alert("This station is not part of your mission.");
-
+    if (!restaurant) {
+        alert("Invalid restaurant QR Code.");
         return;
     }
 
-    if (stop.completed) {
+    const alreadyCollected = mission.some(function(item) {
+        return item.code === code;
+    });
 
+    if (alreadyCollected) {
         alert("Already collected!");
-
         return;
     }
 
-    stop.completed = true;
+    if (mission.length >= TARGET) {
+        alert("Your order is already complete!");
+        return;
+    }
+
+    mission.push(restaurant);
 
     saveMission();
     renderMission();
 
-    alert("Pickup completed!");
+    if (mission.length === TARGET) {
+        alert("Congratulations! Order complete!");
+    } else {
+        alert(restaurant.name + " — Pickup completed!");
+    }
 }
 
-// Delivery mission
+// Render mission
 
 function renderMission() {
 
-    const completed = mission.filter(function(stop) {
-        return stop.completed;
-    }).length;
+    const completed = mission.length;
 
-    const percentage = Math.round(completed / 3 * 100);
+    const percentage = Math.round(
+        completed / TARGET * 100
+    );
 
     missionBox.innerHTML = `
-        <h3>${completed} / 3 Stops Completed</h3>
-        <progress value="${completed}" max="3"></progress>
+        <h3>${completed} / ${TARGET} Stops Completed</h3>
+
+        <progress value="${completed}" max="${TARGET}"></progress>
+
         <h3>${percentage}%</h3>
+
+        <p>Visit any 3 different restaurants, cafes or dessert shops.</p>
     `;
 
     mission.forEach(function(stop) {
@@ -272,14 +311,29 @@ function renderMission() {
         card.innerHTML = `
             <h3>${stop.name}</h3>
             <p>${stop.zone} | Booth ${stop.code}</p>
-            <p>${stop.completed ? "✓ Collected" : "Pending"}</p>
+            <p>✓ Collected</p>
         `;
 
         missionBox.appendChild(card);
     });
 
+    for (let i = completed; i < TARGET; i++) {
+
+        const card = document.createElement("div");
+        card.className = "mission-card";
+
+        card.innerHTML = `
+            <h3>Stop ${i + 1}</h3>
+            <p>Choose any restaurant</p>
+            <p>Waiting for QR scan...</p>
+        `;
+
+        missionBox.appendChild(card);
+    }
+
     const scanButton = document.createElement("button");
     scanButton.textContent = "Enter Station Code";
+    scanButton.disabled = completed >= TARGET;
 
     scanButton.onclick = function() {
         verifyCode();
@@ -290,7 +344,7 @@ function renderMission() {
     const reward = document.createElement("div");
     reward.className = "reward";
 
-    if (completed === 3) {
+    if (completed >= TARGET) {
 
         reward.innerHTML = `
             <h2>🎉 ORDER COMPLETE!</h2>
@@ -303,7 +357,7 @@ function renderMission() {
 
         reward.innerHTML = `
             <h2>🔒 Reward Locked</h2>
-            <p>Complete all 3 pickups</p>
+            <p>Collect ${TARGET - completed} more pickups</p>
         `;
     }
 
@@ -314,7 +368,9 @@ function renderMission() {
 
     reset.onclick = function() {
 
-        mission = createMission();
+        if (!confirm("Start a new mission?")) return;
+
+        mission = [];
 
         saveMission();
         renderMission();
@@ -348,40 +404,3 @@ if (station) {
         behavior: "smooth"
     });
 }
-
-["food", "drinks", "dessert"].forEach(function(zone) {
-
-    const letters = {
-        food: "F",
-        drinks: "D",
-        dessert: "S"
-    };
-
-    document.querySelectorAll("." + zone + " .booth")
-    .forEach(function(booth, index) {
-
-        booth.onclick = function() {
-
-            const code = letters[zone] +
-                String(index + 1).padStart(2, "0");
-
-            const panel = document.getElementById("selectedRestaurant");
-
-            panel.textContent = booth.textContent;
-
-            const qr = document.createElement("img");
-
-            qr.src = "./" + code + ".png"; = "./" + code + ".png";
-            qr.style.width = "200px";
-            qr.style.display = "block";
-            qr.style.margin = "15px auto";
-
-            qr.onerror = function() {
-                qr.onerror = null;
-                qr.src = "./" + code + ".png"; = "./QR/" + code + ".png";
-            };
-
-            panel.appendChild(qr);
-        };
-    });
-});
