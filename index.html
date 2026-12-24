@@ -1169,5 +1169,187 @@ body {
     updateRewardTicket();
 })();
 </script>
+    <style>
+#scanQRButton {
+    background: #193c35;
+    color: white;
+    padding: 15px 24px;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: bold;
+    margin: 12px auto;
+    cursor: pointer;
+}
+
+#scannerDialog {
+    width: min(90%, 420px);
+    padding: 20px;
+    border: none;
+    border-radius: 20px;
+    background: #fff4df;
+    color: #193c35;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+#scannerDialog::backdrop {
+    background: #000000ad;
+}
+
+#qrReader {
+    width: 100%;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #193c35;
+}
+
+#closeScanner {
+    background: #c93630;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 10px;
+    margin-top: 15px;
+}
+</style>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<script>
+(function () {
+    const panel = document.getElementById("missionBox");
+    if (!panel) return;
+
+    const scanButton = document.createElement("button");
+
+    scanButton.id = "scanQRButton";
+    scanButton.textContent = "▣ Scan QR Code";
+
+    panel.before(scanButton);
+
+    const dialog = document.createElement("dialog");
+
+    dialog.id = "scannerDialog";
+
+    dialog.innerHTML = `
+        <h2>Scan Station QR</h2>
+        <div id="qrReader"></div>
+        <p id="scanMessage">Align the QR code inside the frame.</p>
+        <button id="closeScanner">Cancel</button>
+    `;
+
+    document.body.appendChild(dialog);
+
+    let scanner = null;
+    let starting = null;
+    let busy = false;
+
+    function extractCode(value) {
+        let code = value.trim();
+
+        try {
+            const url = new URL(code);
+
+            if (url.origin !== location.origin) return null;
+
+            if (
+                url.pathname.replace(/\/index\.html$/, "/")
+                    .replace(/\/$/, "") !== "/ORDER-UP"
+            ) return null;
+
+            code = url.searchParams.get("station") || "";
+        } catch {}
+
+        code = code.trim().toUpperCase();
+
+        return /^(F(0[1-9]|1[0-9]|20)|D(0[1-9]|1[0-2])|S0[12])$/
+            .test(code) ? code : null;
+    }
+
+    async function stopScanner() {
+        busy = true;
+
+        try {
+            await starting;
+
+            if (scanner && scanner.isScanning) {
+                await scanner.stop();
+            }
+        } catch {}
+
+        if (scanner) {
+            try { scanner.clear(); } catch {}
+        }
+
+        scanner = null;
+        starting = null;
+
+        if (dialog.open) dialog.close();
+
+        scanButton.disabled = false;
+    }
+
+    scanButton.onclick = async function () {
+        scanButton.disabled = true;
+        busy = false;
+
+        dialog.showModal();
+
+        const message = document.getElementById("scanMessage");
+
+        message.textContent = "Allow camera access to scan.";
+
+        try {
+            scanner = new Html5Qrcode("qrReader");
+
+            starting = scanner.start(
+                { facingMode: "environment" },
+                {
+                    fps: 10,
+                    qrbox: (w, h) => {
+                        const size = Math.floor(Math.min(w, h) * 0.7);
+
+                        return { width: size, height: size };
+                    }
+                },
+                async function (decodedText) {
+                    if (busy) return;
+
+                    const code = extractCode(decodedText);
+
+                    if (!code) {
+                        message.textContent = "Invalid station QR code.";
+                        return;
+                    }
+
+                    await stopScanner();
+
+                    verifyCode(code);
+                },
+                function () {}
+            );
+
+            await starting;
+
+            if (!busy) {
+                message.textContent = "Align the QR code inside the frame.";
+            }
+
+        } catch (error) {
+            message.textContent =
+                "Camera unavailable. Use Enter Station Code instead.";
+        }
+    };
+
+    document.getElementById("closeScanner").onclick =
+        stopScanner;
+
+    dialog.addEventListener("cancel", function (event) {
+        event.preventDefault();
+        stopScanner();
+    });
+})();
+</script>
 </body>
 </html>
